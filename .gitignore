@@ -32,3 +32,13 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# Build output
+/bin/
+/dist/
+
+# Plans and reports from real infrastructure must never be committed
+/plan.json
+/tfplan
+*.tfplan
+/spofcheck.md

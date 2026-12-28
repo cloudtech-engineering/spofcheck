@@ -1,0 +1,44 @@
+# Example: run spofcheck on every pull request that changes Terraform.
+#
+# The report is added to the job summary, and the job fails when a
+# high-severity finding is present. Adjust the plan step to your setup; the
+# cloud credentials it needs are used by Terraform only. spofcheck never sees
+# them: it reads plan.json and nothing else.
+name: spofcheck
+
+on:
+  pull_request:
+    paths: ["**.tf", "**.tfvars", ".spofcheck.yaml"]
+
+permissions:
+  contents: read
+
+jobs:
+  spofcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+
+      - name: Install spofcheck
+        run: go install github.com/cloudtech-engineering/spofcheck/cmd/spofcheck@latest
+
+      - name: Plan
+        run: |
+          terraform init -input=false
+          terraform plan -input=false -out=tfplan
+          terraform show -json tfplan > plan.json
+
+      - name: Scan
+        run: spofcheck scan plan.json --format markdown --output spofcheck.md --fail-on high
+
+      - name: Add the report to the job summary
+        if: always()
+        run: cat spofcheck.md >> "$GITHUB_STEP_SUMMARY"
