@@ -18,7 +18,8 @@ var ErrNotPlan = errors.New("input is not a Terraform plan or state in JSON")
 
 const howTo = `produce it with:
   terraform plan -out=tfplan
-  terraform show -json tfplan > plan.json`
+  terraform show -json tfplan > plan.json
+A terraform.tfstate file can also be scanned as it is.`
 
 // LoadFile reads a plan or state JSON file. The path "-" reads standard input.
 func LoadFile(path string) (*Plan, error) {
@@ -37,7 +38,8 @@ func LoadFile(path string) (*Plan, error) {
 	return Load(data)
 }
 
-// Load parses plan or state JSON and auto-detects which of the two it is.
+// Load parses a plan or a state and auto-detects the format: plan or state
+// JSON from `terraform show -json`, or a native terraform.tfstate file.
 func Load(data []byte) (*Plan, error) {
 	var probe map[string]json.RawMessage
 	if err := json.Unmarshal(data, &probe); err != nil {
@@ -47,6 +49,8 @@ func Load(data []byte) (*Plan, error) {
 	_, hasChanges := probe["resource_changes"]
 	_, hasValues := probe["values"]
 	switch {
+	case isRawState(probe):
+		return loadRawState(data)
 	case hasPlanned || hasChanges:
 		return loadPlan(data)
 	case hasValues:

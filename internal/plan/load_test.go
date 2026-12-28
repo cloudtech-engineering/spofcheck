@@ -285,3 +285,89 @@ func TestConfigAddress(t *testing.T) {
 		}
 	}
 }
+
+const rawStateJSON = `{
+  "version": 4,
+  "terraform_version": "1.9.0",
+  "serial": 12,
+  "lineage": "3f1c",
+  "outputs": {},
+  "resources": [
+    {"mode": "data", "type": "google_project", "name": "this",
+     "provider": "provider[\"registry.terraform.io/hashicorp/google\"]",
+     "instances": [{"attributes": {"number": "1"}}]},
+    {"mode": "managed", "type": "google_sql_database_instance", "name": "main",
+     "provider": "provider[\"registry.terraform.io/hashicorp/google\"]",
+     "instances": [{"schema_version": 0,
+       "attributes": {"name": "main", "root_password": "s3cret",
+                      "settings": [{"availability_type": "ZONAL", "ip_configuration": [{"ipv4_enabled": true}]}]},
+       "sensitive_attributes": [
+         [{"type": "get_attr", "value": "root_password"}],
+         [{"type": "get_attr", "value": "settings"}, {"type": "index", "value": {"value": 0, "type": "number"}},
+          {"type": "get_attr", "value": "ip_configuration"}]
+       ]}]},
+    {"module": "module.gke[\"eu\"]", "mode": "managed", "type": "google_container_node_pool", "name": "pool",
+     "provider": "module.gke.provider[\"registry.terraform.io/hashicorp/google-beta\"].west",
+     "instances": [
+       {"index_key": 0, "attributes": {"node_count": 1}},
+       {"index_key": 1, "attributes": {"node_count": 3}}
+     ]},
+    {"mode": "managed", "type": "aws_s3_bucket", "name": "logs", "provider": "provider.aws",
+     "instances": [{"index_key": "eu-west-1", "attributes": {"bucket": "logs"}}]}
+  ]
+}`
+
+func TestLoadRawState(t *testing.T) {
+	p := mustLoad(t, rawStateJSON)
+	if p.Kind != "state" || p.TerraformVersion != "1.9.0" {
+		t.Errorf("Kind = %q, version = %q", p.Kind, p.TerraformVersion)
+	}
+	var addrs []string
+	for _, r := range p.Resources {
+		addrs = append(addrs, r.Address+" "+r.Provider)
+	}
+	want := []string{
+		`aws_s3_bucket.logs["eu-west-1"] aws`,
+		"google_sql_database_instance.main google",
+		`module.gke["eu"].google_container_node_pool.pool[0] google`,
+		`module.gke["eu"].google_container_node_pool.pool[1] google`,
+	}
+	if diff := cmp.Diff(want, addrs); diff != "" {
+		t.Errorf("resources (data sources left out), -want +got:\n%s", diff)
+	}
+
+	db := byAddr(t, p, "google_sql_database_instance.main")
+	if db.Unknown != nil || db.Configured != nil {
+		t.Error("a state has no unknown values and no configuration")
+	}
+	wantSensitive := map[string]any{
+		"root_password": true,
+		"settings":      []any{map[string]any{"ip_configuration": true}},
+	}
+	if diff := cmp.Diff(wantSensitive, db.Sensitive); diff != "" {
+		t.Errorf("sensitive paths, -want +got:\n%s", diff)
+	}
+	pool := byAddr(t, p, `module.gke["eu"].google_container_node_pool.pool[1]`)
+	if pool.Module != `module.gke["eu"]` || pool.Values["node_count"] != float64(3) {
+		t.Errorf("pool = %+v", pool)
+	}
+}
+
+func TestLoadRawStateEdgeCases(t *testing.T) {
+	empty := mustLoad(t, `{"version": 4, "terraform_version": "1.9.0", "serial": 1, "lineage": "x", "resources": []}`)
+	if len(empty.Resources) != 0 {
+		t.Error("an empty state has no resources")
+	}
+	// .terraform/terraform.tfstate is a backend pointer, not a state.
+	_, err := Load([]byte(`{"version": 3, "serial": 1, "lineage": "x", "backend": {"type": "gcs"}}`))
+	if !errors.Is(err, ErrNotPlan) || !strings.Contains(err.Error(), "version 3") {
+		t.Errorf("old state version: error = %v", err)
+	}
+	// An unreadable sensitive path hides the whole attribute.
+	p := mustLoad(t, `{"version": 4, "serial": 1, "resources": [{"mode": "managed", "type": "aws_db_instance", "name": "a",
+	  "provider": "provider[\"registry.terraform.io/hashicorp/aws\"]",
+	  "instances": [{"attributes": {"x": [{"y": "z"}]}, "sensitive_attributes": [[{"type": "get_attr", "value": "x"}, {"type": "strange", "value": true}]]}]}]}`)
+	if p.Resources[0].Sensitive["x"] != true {
+		t.Errorf("Sensitive = %v", p.Resources[0].Sensitive)
+	}
+}
