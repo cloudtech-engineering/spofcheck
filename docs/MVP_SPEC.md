@@ -1,0 +1,196 @@
+# MVP specification
+
+This is the rule catalogue and the acceptance criteria for v0.1.0.
+
+## Provider versions and documentation
+
+Attribute names and defaults below were checked on 2026-12-28 against the documentation in each provider's `main` branch. Latest release tags on that date:
+
+| Provider | Version checked | Docs |
+|---|---|---|
+| `hashicorp/aws` | v6.75.0 | https://registry.terraform.io/providers/hashicorp/aws/latest/docs |
+| `hashicorp/azurerm` | v5.16.0 | https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs |
+| `hashicorp/google` | v8.12.0 | https://registry.terraform.io/providers/hashicorp/google/latest/docs |
+
+The check covered that each attribute exists and what its documented default is. It did not cover the exact shape of those attributes inside plan JSON (nested blocks appear as lists of objects), nor older provider major versions, where some names differ (for example `auto_scaling_enabled` on AKS node pools was `enable_auto_scaling` before azurerm v4). **Re-verify each rule when implementing it**, and correct this file where it is wrong.
+
+The MVP targets the current major version of each provider only.
+
+## Rule catalogue
+
+24 rules, eight per cloud. Rules in the same row of the equivalence table at the end cover the same risk on each cloud.
+
+Legend: **Cat** R = Redundancy, D = Data protection, S = Change safety, C = Capacity. **X** marks a cross-resource rule.
+
+### AWS (`aws`)
+
+| ID | Sev | Cat | Resource | Fails when | X |
+|---|---|---|---|---|---|
+| SPOF-AWS-001 | High | R | `aws_db_instance` | `multi_az` is false or absent. Skip for read replicas (`replicate_source_db` or `replicate_source_db_cluster` set). | |
+| SPOF-AWS-002 | High | D | `aws_db_instance`, `aws_rds_cluster` | `backup_retention_period` is 0. The default differs: `0` for `aws_db_instance` (absent means fail), `1` for `aws_rds_cluster` (absent means pass). Skip `aws_db_instance` read replicas, as in 001. | |
+| SPOF-AWS-003 | Medium | S | `aws_db_instance`, `aws_rds_cluster` | `deletion_protection` is false or absent (default `false`), or `skip_final_snapshot` is true (default `false`). Report as one finding listing whichever apply. | |
+| SPOF-AWS-004 | High | R | `aws_rds_cluster` | Fewer than two `aws_rds_cluster_instance` resources reference the cluster through `cluster_identifier`. Skip when `engine_mode = "serverless"` (Serverless v1). Serverless v2 uses `provisioned` and has cluster instances, so it is checked. Skip Multi-AZ DB clusters (`engine` is `mysql` or `postgres`, or `db_cluster_instance_class` is set): RDS manages their three instances. Skip when the plan has no instances for the cluster at all, since they may be managed elsewhere. | X |
+| SPOF-AWS-005 | High | R | `aws_elasticache_replication_group` | `automatic_failover_enabled` is false or absent (default `false`), or `multi_az_enabled` is false or absent. | |
+| SPOF-AWS-006 | High | R | `aws_nat_gateway` | Exactly one NAT gateway exists in a VPC, it is zonal, and private subnets routed through it sit in two or more availability zones. A gateway with `availability_mode = "regional"` is multi-AZ and passes; the default is `zonal`. Skip if the subnet-to-route relationship cannot be resolved. | X |
+| SPOF-AWS-007 | Medium | D | `aws_dynamodb_table` | No `point_in_time_recovery` block with `enabled = true` (absent block means disabled). | |
+| SPOF-AWS-008 | Medium | C | `aws_autoscaling_group`, `aws_eks_node_group`, `aws_ecs_service` | ASG `min_size` < 2; node group `scaling_config.min_size` < 2; ECS service `desired_count` < 2 (default `0`). Skip ECS services with `scheduling_strategy = "DAEMON"`. For an ECS service targeted by an `aws_appautoscaling_target`, use that target's `min_capacity` instead of `desired_count`. | X |
+
+### Azure (`azurerm`)
+
+| ID | Sev | Cat | Resource | Fails when | X |
+|---|---|---|---|---|---|
+| SPOF-AZ-001 | Medium | R | `azurerm_linux_virtual_machine`, `azurerm_windows_virtual_machine` | Neither `zone` nor `availability_set_id` nor `virtual_machine_scale_set_id` is set. | |
+| SPOF-AZ-002 | High | R | `azurerm_linux_virtual_machine_scale_set`, `azurerm_windows_virtual_machine_scale_set` | `zones` has fewer than two entries. | |
+| SPOF-AZ-003 | High | R | `azurerm_postgresql_flexible_server`, `azurerm_mysql_flexible_server` | No `high_availability` block, or its `mode` is `SameZone` (survives a node failure but not a zone outage; say so in the message). Passes with `mode = "ZoneRedundant"`. | |
+| SPOF-AZ-004 | Medium | D | `azurerm_postgresql_flexible_server`, `azurerm_mysql_flexible_server` | `geo_redundant_backup_enabled` is false or absent (default `false`). | |
+| SPOF-AZ-005 | Medium | R | `azurerm_storage_account` | `account_replication_type` is `LRS`. The attribute is required; other values are `GRS`, `RAGRS`, `ZRS`, `GZRS`, `RAGZRS`. | |
+| SPOF-AZ-006 | Medium | D | `azurerm_storage_account` | `account_kind` is not `FileStorage` (default `StorageV2`), and `blob_properties.versioning_enabled` is not true (default `false`), and there is no `blob_properties.delete_retention_policy`. | |
+| SPOF-AZ-007 | Medium | S | `azurerm_key_vault` | `purge_protection_enabled` is false or absent. | |
+| SPOF-AZ-008 | High | C | `azurerm_kubernetes_cluster` | `default_node_pool.zones` has fewer than two entries; or the pool can drop below two nodes (`min_count` < 2 when `auto_scaling_enabled` is true, otherwise `node_count` < 2); or `sku_tier` is `Free` or absent (default `Free`, no uptime SLA). One finding listing whichever apply. | |
+
+### GCP (`google`)
+
+| ID | Sev | Cat | Resource | Fails when | X |
+|---|---|---|---|---|---|
+| SPOF-GCP-001 | High | R | `google_sql_database_instance` | `settings.availability_type` is not `REGIONAL`. Skip for read replicas (`master_instance_name` set). | |
+| SPOF-GCP-002 | High | D | `google_sql_database_instance` | `settings.backup_configuration.enabled` is not true. | |
+| SPOF-GCP-003 | Medium | D | `google_sql_database_instance` | Backups enabled but point-in-time recovery is not (`point_in_time_recovery_enabled` for PostgreSQL and SQL Server, `binary_log_enabled` for MySQL; choose by `database_version`). | |
+| SPOF-GCP-004 | Medium | S | `google_sql_database_instance` | `deletion_protection` is explicitly false. When true or unset the provider refuses to destroy the instance, so absent means pass. | |
+| SPOF-GCP-005 | High | R | `google_container_cluster` | `location` is a zone rather than a region (zonal cluster, single control plane). If `node_locations` adds further zones the nodes are spread but the control plane is still single: fail with a message that says so. | |
+| SPOF-GCP-006 | High | R | `google_redis_instance` | `tier` is `BASIC` or absent (default `BASIC`, a standalone instance). Passes with `STANDARD_HA`. | |
+| SPOF-GCP-007 | Medium | D | `google_storage_bucket` | No `versioning` block with `enabled = true`, and soft delete is explicitly disabled (`soft_delete_policy.retention_duration_seconds = 0`). `soft_delete_policy` is computed: when the block is absent the service applies its own default (7 days), so absent means pass. Expect this rule to fire rarely. | |
+| SPOF-GCP-008 | Medium | C | `google_compute_instance_group_manager`, `google_compute_region_instance_group_manager`, `google_container_node_pool` | Zonal instance group manager (any size); or regional manager with `target_size` < 2 and no autoscaler referencing it; or node pool whose total minimum is below two nodes. For node pools `node_count` and `autoscaling.min_node_count` are **per zone**, so multiply by the number of zones (`node_locations`, or the cluster's); `autoscaling.total_min_node_count` is already a total. Skip when the zone count cannot be determined. | X |
+
+### Equivalence across clouds
+
+| Risk | AWS | Azure | GCP |
+|---|---|---|---|
+| Managed SQL database without failover | 001, 004 | 003 | 001 |
+| Database backups | 002 | 004 | 002, 003 |
+| Database or secret can be deleted by mistake | 003 | 007 | 004 |
+| Cache without failover | 005 | planned | 006 |
+| Compute confined to one zone | 006 | 001, 002 | 005 |
+| Object or table data without recovery | 007 | 005, 006 | 007 |
+| Capacity of one | 008 | 008 | 008 |
+
+Gaps in this table (for example Azure Redis, AWS S3 versioning, AWS EFS One Zone) are the first candidates for v0.2 and belong in `docs/ROADMAP.md`.
+
+## Implementation notes
+
+Corrections and decisions made while implementing the rules against the provider documentation on 2026-12-28. Where this section and a table above disagree, this section is what the code does.
+
+### Computed arguments
+
+Many arguments are computed by the provider when they are left out. On a resource that is being created, such an argument is missing from `planned_values` and marked in `after_unknown`: the plan says "unknown until apply" even though nobody wrote it. "Absent means fail" in the tables therefore applies to state input and to resources that already exist. On a new resource the check is skipped, with one exception:
+
+- **SPOF-AWS-001** fails when `multi_az` is unknown and the configuration does not set it at all. RDS creates a single-AZ instance unless Multi-AZ is requested, so the answer is certain.
+
+Arguments known to behave this way: `multi_az` and `backup_retention_period` (RDS), `availability_mode` and inline `route` (NAT gateway, route table), `point_in_time_recovery` (DynamoDB), `blob_properties` (storage account), `soft_delete_policy`, `versioning` and `node_locations` (Google). Extending the exception to other arguments is a v0.2 candidate; each one needs a documented service default.
+
+### AWS
+
+- `aws_db_instance` has no `cluster_identifier` argument. Aurora members are `aws_rds_cluster_instance` resources, so 001 and 002 have no cluster-member case.
+- 002: the provider documents a default of `0` for `aws_db_instance`, but the argument is computed, so an omitted value on a new instance is skipped, not failed.
+- 003 fails on a known problem even when the other argument is unknown. `skip_final_snapshot` is not checked on read replicas.
+- 005: `multi_az_enabled` has no documented default; the provider schema defaults it to `false`. Replication groups that belong to a global datastore (`global_replication_group_id` set) are skipped.
+- 006: when `availability_mode` is unknown, a gateway with `subnet_id` set is zonal. The rule passes as soon as a second NAT gateway exists in the same VPC. It does not follow the VPC main route table or `aws_default_route_table`.
+- 008: `min_size = 0` and an omitted `desired_count` fail, as the table says. Scale-to-zero groups will be flagged; ignore them in `.spofcheck.yaml`.
+
+### Azure
+
+- 003 and 004 skip read replicas (`create_mode = "Replica"`).
+- 006 skips `FileStorage` accounts. It passes as soon as versioning or a retention policy is known to be present.
+- 007: `purge_protection_enabled` has no documented default; absent is treated as off.
+- 008: `auto_scaling_enabled`, `node_count` and `min_count` have no documented default. An absent count is undecided, not a failure. `enable_auto_scaling` (azurerm before v4) is read when `auto_scaling_enabled` is absent.
+- 001 passes when `availability_set_id` or `virtual_machine_scale_set_id` is unknown but refers to a resource in the plan.
+
+### GCP
+
+- 003: point-in-time recovery is on by default for the Enterprise Plus edition, and the edition itself has a version-dependent default. An absent `point_in_time_recovery_enabled` fails only when `settings.edition` is `ENTERPRISE`; otherwise it is skipped. For MySQL an absent `binary_log_enabled` fails. When backups are off the check is skipped, because SPOF-GCP-002 already reports it and a pass would raise the score.
+- 005: an absent `location` is skipped (it falls back to the provider's region or zone).
+- 007: a new bucket with neither block set is skipped in a plan, because both blocks are computed.
+- 008: `target_size` defaults to `0`. For node pools, an absent `node_count` falls back to `initial_node_count`. A regional cluster without `node_locations` counts as at least two zones. An autoscaler with `mode = "OFF"` is ignored.
+
+### Output
+
+- The JSON output follows the schema below exactly and has no footer field. Text and Markdown end with the one-line footer.
+- The text report lists skipped checks and ignored findings with their reasons, above the score.
+
+## Acceptance criteria for v0.1.0
+
+### Functional
+
+- [ ] `spofcheck scan` accepts plan JSON and state JSON and auto-detects which.
+- [ ] Resources in nested modules are found, with full addresses.
+- [ ] Resources with planned action `delete` are ignored; data sources are ignored.
+- [ ] All 24 rules implemented, each with fail, pass, skip and default-value tests.
+- [ ] Unknown values produce a skipped check, counted in the summary, never a finding.
+- [ ] `--format text|json|markdown`, `--output`, `--fail-on`, `--config`, `--provider` behave as in the README.
+- [ ] `spofcheck rules` lists every rule; `spofcheck explain <ID>` prints rationale, remediation and references.
+- [ ] `.spofcheck.yaml` supports `ignore` (rule + resource glob + mandatory reason) and `severity` overrides. An ignore without a reason is a config error.
+- [ ] Ignored findings are listed in the summary with their reason.
+- [ ] Resilience score per category and overall, as defined in CLAUDE.md.
+- [ ] Exit codes 0, 1, 2 as documented.
+
+### Quality
+
+- [ ] One clean fixture per cloud yields zero findings.
+- [ ] Golden tests for every fixture in every format.
+- [ ] `make check` passes on Linux and macOS.
+- [ ] Scanning a plan with 2,000 resources takes under two seconds on a laptop.
+- [ ] The binary imports neither `net/http` nor any cloud SDK. Enforce with a test that inspects `go list -deps`.
+
+### Trust
+
+- [ ] No attribute values are printed other than those a rule evaluated.
+- [ ] A fixture containing sensitive values produces output containing none of them (tested).
+- [ ] Malformed or truncated input yields exit code 2 and a message explaining how to produce valid input. No panics.
+
+### Release
+
+- [ ] Every command and flag shown in README.md works exactly as written.
+- [ ] GoReleaser builds linux, darwin and windows on amd64 and arm64.
+- [ ] `examples/github-actions.yml` runs against a sample plan.
+
+## JSON output schema (v1)
+
+```json
+{
+  "schema_version": 1,
+  "tool": { "name": "spofcheck", "version": "0.1.0" },
+  "summary": {
+    "resources_scanned": 47,
+    "providers": ["aws", "azurerm"],
+    "findings": { "high": 2, "medium": 1, "low": 0 },
+    "skipped": 2,
+    "ignored": 1,
+    "score": {
+      "overall": 62,
+      "redundancy": 48,
+      "data_protection": 71,
+      "change_safety": 80,
+      "capacity": 55
+    }
+  },
+  "findings": [
+    {
+      "rule_id": "SPOF-AWS-001",
+      "severity": "high",
+      "category": "redundancy",
+      "provider": "aws",
+      "resource": "aws_db_instance.orders",
+      "message": "RDS instance is not Multi-AZ. An availability zone outage takes the database down.",
+      "remediation": "Set multi_az = true",
+      "references": ["https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html"]
+    }
+  ],
+  "skipped": [
+    { "rule_id": "SPOF-AWS-008", "resource": "aws_autoscaling_group.web", "reason": "min_size is unknown until apply" }
+  ],
+  "ignored": [
+    { "rule_id": "SPOF-AWS-001", "resource": "aws_db_instance.dev_main", "reason": "Dev database, accepted risk" }
+  ]
+}
+```
+
+A category score is `null` when no checks applied.
