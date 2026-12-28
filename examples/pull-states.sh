@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# Collect the current state of every Terraform project under a directory,
+# then scan them all with spofcheck.
+#
+# For a repository with one Terraform project per folder. Each project already
+# knows where its state lives (any backend, any bucket, any account), so this
+# asks Terraform for it: `terraform state pull` in every project folder.
+# Nothing is planned, nothing is locked, nothing is changed.
+#
+# Terraform does the reading, with the credentials you already use.
+# spofcheck only sees the files this script writes.
+#
+#   pull-states.sh [terraform root] [output dir]
+#
+#   terraform root   default: the current directory
+#   output dir       default: ~/.cache/spofcheck/states/<name of the root>
+#
+# Environment:
+#   TF=tofu          use OpenTofu (default: terraform)
+#   JOBS=8           projects read in parallel (default: 6)
+#   ONLY=gcp/prod    only projects whose path contains this text
+#
+# State files contain secrets. The output directory is private to your user
+# and outside the repository; delete it when you are done.
+set -euo pipefail
+
+TF="${TF:-terraform}"
+JOBS="${JOBS:-6}"
+ONLY="${ONLY:-}"
+
+# Worker mode: pull the state of one project. Called by xargs below.
+if [ "${1:-}" = "--one" ]; then
+  root="$2" out="$3" dir="$4"
+  rel="${dir#"$root"/}"
+  [ "$dir" = "$root" ] && rel="root"
+  target="$out/$rel/terraform.tfstate"
+  mkdir -p "$out/$rel"
+  if (cd "$dir" && "$TF" state pull > "$target" 2> "$out/$rel/error.log") && [ -s "$target" ]; then
+    rm -f "$out/$rel/error.log"
+    echo "ok       $rel"
+  else
+    rm -f "$target"
+    if [ -s "$out/$rel/error.log" ]; then
+      echo "FAILED   $rel  ($(grep -m1 -v '^[[:space:]]*$' "$out/$rel/error.log" | cut -c1-100))"
+    else
+      rm -f "$out/$rel/error.log"
+      echo "empty    $rel"
+    fi
+  fi
+  exit 0
+fi
+
+command -v "$TF" >/dev/null || { echo "$TF not found. Set TF=tofu to use OpenTofu." >&2; exit 2; }
+
+root="$(cd "${1:-.}" && pwd)"
+out="${2:-${XDG_CACHE_HOME:-$HOME/.cache}/spofcheck/states/$(basename "$root")}"
+mkdir -p "$out" && chmod 700 "$out"
+out="$(cd "$out" && pwd)"
+self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+
+# A project is a folder whose .tf files configure a backend or a provider.
+# Reusable modules do neither, so they are left out.
+projects="$(grep -rlE --include='*.tf' --exclude-dir=.terraform --exclude-dir=.git \
+  '^[[:space:]]*(backend|provider)[[:space:]]+"' "$root" 2>/dev/null \
+  | while read -r f; do dirname "$f"; done | sort -u | { grep -F -- "$ONLY" || true; })"
+[ -n "$projects" ] || { echo "No Terraform projects found under $root" >&2; exit 2; }
+echo "$(echo "$projects" | wc -l | tr -d ' ') projects under $root" >&2
+
+# Step 1: initialise the projects that are not initialised yet. One at a time,
+# because the shared provider cache is not safe for parallel writes. With the
+# cache each provider is downloaded once, not once per project.
+export TF_PLUGIN_CACHE_DIR="${TF_PLUGIN_CACHE_DIR:-$HOME/.terraform.d/plugin-cache}"
+mkdir -p "$TF_PLUGIN_CACHE_DIR"
+echo "$projects" | while read -r dir; do
+  [ -d "$dir/.terraform" ] && continue
+  echo "init     ${dir#"$root"/}" >&2
+  (cd "$dir" && "$TF" init -input=false >/dev/null 2>&1) || echo "         init failed, the pull below will say why" >&2
+done
+
+# Step 2: read every state, in parallel.
+export TF
+echo "$projects" | tr '\n' '\0' | xargs -0 -n1 -P "$JOBS" "$self" --one "$root" "$out" >&2
+
+echo >&2
+echo "States written to $out" >&2
+if command -v spofcheck >/dev/null; then
+  spofcheck scan "$out" --fail-on none
+else
+  echo "Now run: spofcheck scan $out" >&2
+fi

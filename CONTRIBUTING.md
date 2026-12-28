@@ -18,6 +18,7 @@ You need Go 1.23 or later and [staticcheck](https://staticcheck.dev).
 
 ```bash
 make build      # bin/spofcheck
+make install    # into Go's bin directory, on your PATH
 make test       # go test ./... -race
 make lint       # gofmt, go vet, staticcheck
 make golden     # regenerate golden files; read the diff before committing

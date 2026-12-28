@@ -43,21 +43,27 @@ It also accepts a state, so you can review what is already deployed: either the 
 
 ### Many Terraform projects at once
 
-A repository with one Terraform project per folder has one state per folder. Give `spofcheck` a directory and it scans every state and plan it finds below it, in one report:
+A repository with one Terraform project per folder has one state per folder, often in different buckets and accounts. `spofcheck` takes a directory and scans every state and plan it finds below it, in one report:
 
 ```bash
-# Copy the state bucket down once, then scan the lot. No terraform init needed.
-gsutil -m rsync -r gs://my-tfstate-bucket ./states     # or: aws s3 sync s3://my-tfstate-bucket ./states
 spofcheck scan ./states
 ```
 
 Directories are searched for `*.tfstate` files and for `*.json` files written by `terraform show -json`. Each file is one **stack** in the report, named after its folder (`prod/eu-central-1/network`), with its own score and a combined score for everything. Other JSON files and `.terraform` folders are passed over.
 
-If the states are not in a bucket you can reach, [examples/scan-all.sh](examples/scan-all.sh) walks a repository and exports each project's state with Terraform.
+To collect the states, let Terraform fetch them: every project already knows its own backend. [examples/pull-states.sh](examples/pull-states.sh) runs `terraform state pull` in each project folder, in parallel, and then scans the result:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/cloudtech-engineering/spofcheck/main/examples/pull-states.sh
+chmod +x pull-states.sh
+./pull-states.sh path/to/terraform/repo
+```
+
+It plans nothing, locks nothing and changes nothing. Projects that are not initialised yet get a `terraform init` first; a project whose state cannot be read is reported and the rest carry on. Set `ONLY=prod` to limit it to paths containing that text, and `TF=tofu` for OpenTofu.
 
 Each stack is checked on its own. A rule that needs two resources (a NAT gateway and the subnets it serves) finds them only when both are in the same state.
 
-State files contain secrets. Keep the copies out of version control and delete them when you are done.
+State files contain secrets. The script writes them to a private directory under `~/.cache/spofcheck`, outside your repository. Delete it when you are done.
 
 ### Example output
 
@@ -86,14 +92,23 @@ Resilience score: 62/100
 
 ## Installation
 
-```bash
-# Go
-go install github.com/cloudtech-engineering/spofcheck/cmd/spofcheck@latest
+With Go 1.23 or later:
 
-# Or download a binary from the Releases page
+```bash
+go install github.com/cloudtech-engineering/spofcheck/cmd/spofcheck@latest
 ```
 
-Homebrew and a container image are planned for after v0.1.0.
+That puts `spofcheck` in Go's bin directory (`$(go env GOPATH)/bin`, usually `~/go/bin`). If the command is not found afterwards, add that directory to your `PATH`.
+
+To build from a checkout instead:
+
+```bash
+git clone https://github.com/cloudtech-engineering/spofcheck.git
+cd spofcheck
+make install
+```
+
+Binaries on the Releases page, Homebrew and a container image are planned for v0.1.0 and after.
 
 ## Usage
 

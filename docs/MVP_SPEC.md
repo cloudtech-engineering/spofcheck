@@ -115,7 +115,7 @@ Arguments known to behave this way: `multi_az` and `backup_retention_period` (RD
 
 Added on 2026-12-28, after the first look at a real repository with about a hundred Terraform projects, one state each.
 
-- `spofcheck scan` also reads a native `terraform.tfstate` file (format version 4), not only `terraform show -json` output. A state bucket can then be copied down and scanned without running `terraform init` in every project.
+- `spofcheck scan` also reads a native `terraform.tfstate` file (format version 4), not only `terraform show -json` output. `examples/pull-states.sh` collects them with `terraform state pull`, which works whatever backend, bucket or account each project uses.
 - `spofcheck scan` accepts a directory or several paths. Directories are searched for `*.tfstate` and `*.json`; `.terraform`, `.git` and `node_modules` are not entered. JSON files that are not Terraform plans or states are passed over in silence. A state file that cannot be read is named on stderr and does not stop the scan; named explicitly on the command line it is an error (exit code 2). A directory with nothing to scan is an error.
 - Each file is a **stack**, named after its folder relative to the directory given (`prod/network/terraform.tfstate` is the stack `prod/network`). A file with a name that is not generic keeps it (`states/db.json` is `states/db`).
 - Stacks are evaluated separately. Cross-resource rules never relate resources of different stacks, because addresses are unique only within one state. Following links across states is a v0.2 candidate.
