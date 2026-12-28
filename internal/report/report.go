@@ -10,6 +10,7 @@ import (
 
 	"github.com/cloudtech-engineering/spofcheck/internal/engine"
 	"github.com/cloudtech-engineering/spofcheck/internal/rules"
+	"github.com/cloudtech-engineering/spofcheck/internal/score"
 )
 
 // Footer is the one line that closes every human-readable report. It is the
@@ -46,7 +47,11 @@ func plural(n int, one, many string) string {
 }
 
 func header(rep *engine.Report, opt Options) string {
-	parts := []string{"spofcheck " + opt.Version, plural(rep.ResourcesScanned, "resource", "resources")}
+	parts := []string{"spofcheck " + opt.Version}
+	if rep.Stacks != nil {
+		parts = append(parts, plural(len(rep.Stacks), "stack", "stacks"))
+	}
+	parts = append(parts, plural(rep.ResourcesScanned, "resource", "resources"))
 	if len(rep.Providers) > 0 {
 		parts = append(parts, strings.Join(rep.Providers, ", "))
 	}
@@ -70,6 +75,21 @@ func scoreText(p *int) string {
 		return "n/a"
 	}
 	return fmt.Sprintf("%d", *p)
+}
+
+func scoreOutOf(p *int) string {
+	if p == nil {
+		return "n/a"
+	}
+	return fmt.Sprintf("%d/100", *p)
+}
+
+// inStack is the suffix that says which input a line belongs to.
+func inStack(stack string) string {
+	if stack == "" {
+		return ""
+	}
+	return "  [" + stack + "]"
 }
 
 // fixText turns a remediation ("Set multi_az = true") into the form used
@@ -124,7 +144,18 @@ func renderText(w io.Writer, rep *engine.Report, opt Options) error {
 	if len(rep.Findings) == 0 {
 		b.WriteString("No findings.\n\n")
 	}
-	for _, f := range rep.Findings {
+	stacks := map[string]engine.StackSummary{}
+	for _, st := range rep.Stacks {
+		stacks[st.Name] = st
+	}
+	current := ""
+	for i, f := range rep.Findings {
+		if rep.Stacks != nil && (i == 0 || f.Stack != current) {
+			current = f.Stack
+			st := stacks[f.Stack]
+			title := fmt.Sprintf("%s  (%s, score %s)", f.Stack, plural(st.ResourcesScanned, "resource", "resources"), scoreOutOf(st.Score.Overall))
+			fmt.Fprintf(&b, "%s\n%s\n\n", paint("1", title), strings.Repeat("-", len(title)))
+		}
 		label := fmt.Sprintf("%-8s", strings.ToUpper(f.Severity.String()))
 		fmt.Fprintf(&b, "%s%-13s %s\n", paint(sevColor[f.Severity], label), f.Rule.ID, f.Resource)
 		for _, line := range wrap(f.Message, textWidth) {
@@ -142,7 +173,7 @@ func renderText(w io.Writer, rep *engine.Report, opt Options) error {
 	if len(rep.Ignored) > 0 {
 		b.WriteString("Ignored (accepted in the config file):\n")
 		for _, ig := range rep.Ignored {
-			fmt.Fprintf(&b, "  %-13s %s\n", ig.RuleID, ig.Resource)
+			fmt.Fprintf(&b, "  %-13s %s%s\n", ig.RuleID, ig.Resource, inStack(ig.Stack))
 			for _, line := range wrap("Reason: "+ig.Reason, textWidth) {
 				fmt.Fprintf(&b, "%s%s\n", indent, line)
 			}
@@ -153,10 +184,18 @@ func renderText(w io.Writer, rep *engine.Report, opt Options) error {
 	if len(rep.Skipped) > 0 {
 		b.WriteString("Skipped (could not be decided from this file):\n")
 		for _, s := range rep.Skipped {
-			fmt.Fprintf(&b, "  %-13s %s\n", s.RuleID, s.Resource)
+			fmt.Fprintf(&b, "  %-13s %s%s\n", s.RuleID, s.Resource, inStack(s.Stack))
 			for _, line := range wrap(s.Reason, textWidth) {
 				fmt.Fprintf(&b, "%s%s\n", indent, line)
 			}
+		}
+		b.WriteString("\n")
+	}
+
+	if rep.Stacks != nil {
+		b.WriteString("Stacks:\n  SCORE  HIGH  MEDIUM  LOW  SKIPPED  STACK\n")
+		for _, st := range rep.Stacks {
+			fmt.Fprintf(&b, "  %5s  %4d  %6d  %3d  %7d  %s\n", scoreText(st.Score.Overall), st.High, st.Medium, st.Low, st.Skipped, st.Name)
 		}
 		b.WriteString("\n")
 	}
@@ -189,9 +228,21 @@ type jsonReport struct {
 	SchemaVersion int           `json:"schema_version"`
 	Tool          jsonTool      `json:"tool"`
 	Summary       jsonSummary   `json:"summary"`
+	Stacks        []jsonStack   `json:"stacks,omitempty"`
 	Findings      []jsonFinding `json:"findings"`
 	Skipped       []jsonSkipped `json:"skipped"`
 	Ignored       []jsonIgnored `json:"ignored"`
+}
+
+// jsonStack is one input of a multi-file scan. The stacks array is only
+// present when several files were scanned.
+type jsonStack struct {
+	Name             string         `json:"name"`
+	ResourcesScanned int            `json:"resources_scanned"`
+	Findings         jsonCounts     `json:"findings"`
+	Skipped          int            `json:"skipped"`
+	Ignored          int            `json:"ignored"`
+	Score            map[string]any `json:"score"`
 }
 
 type jsonTool struct {
@@ -215,6 +266,7 @@ type jsonCounts struct {
 }
 
 type jsonFinding struct {
+	Stack       string   `json:"stack,omitempty"`
 	RuleID      string   `json:"rule_id"`
 	Severity    string   `json:"severity"`
 	Category    string   `json:"category"`
@@ -226,24 +278,34 @@ type jsonFinding struct {
 }
 
 type jsonSkipped struct {
+	Stack    string `json:"stack,omitempty"`
 	RuleID   string `json:"rule_id"`
 	Resource string `json:"resource"`
 	Reason   string `json:"reason"`
 }
 
 type jsonIgnored struct {
+	Stack    string `json:"stack,omitempty"`
 	RuleID   string `json:"rule_id"`
 	Resource string `json:"resource"`
 	Reason   string `json:"reason"`
 }
 
-func renderJSON(w io.Writer, rep *engine.Report, opt Options) error {
-	scoreOf := func(p *int) any {
+func scoreMap(sc score.Score) map[string]any {
+	of := func(p *int) any {
 		if p == nil {
 			return nil
 		}
 		return *p
 	}
+	m := map[string]any{"overall": of(sc.Overall)}
+	for _, cat := range rules.Categories {
+		m[string(cat)] = of(sc.ByCategory[cat])
+	}
+	return m
+}
+
+func renderJSON(w io.Writer, rep *engine.Report, opt Options) error {
 	out := jsonReport{
 		SchemaVersion: 1,
 		Tool:          jsonTool{Name: "spofcheck", Version: opt.Version},
@@ -253,7 +315,7 @@ func renderJSON(w io.Writer, rep *engine.Report, opt Options) error {
 			Findings:         jsonCounts{High: rep.Count(rules.High), Medium: rep.Count(rules.Medium), Low: rep.Count(rules.Low)},
 			Skipped:          len(rep.Skipped),
 			Ignored:          len(rep.Ignored),
-			Score:            map[string]any{"overall": scoreOf(rep.Score.Overall)},
+			Score:            scoreMap(rep.Score),
 		},
 		Findings: []jsonFinding{},
 		Skipped:  []jsonSkipped{},
@@ -262,8 +324,12 @@ func renderJSON(w io.Writer, rep *engine.Report, opt Options) error {
 	if out.Summary.Providers == nil {
 		out.Summary.Providers = []string{}
 	}
-	for _, cat := range rules.Categories {
-		out.Summary.Score[string(cat)] = scoreOf(rep.Score.ByCategory[cat])
+	for _, st := range rep.Stacks {
+		out.Stacks = append(out.Stacks, jsonStack{
+			Name: st.Name, ResourcesScanned: st.ResourcesScanned,
+			Findings: jsonCounts{High: st.High, Medium: st.Medium, Low: st.Low},
+			Skipped:  st.Skipped, Ignored: st.Ignored, Score: scoreMap(st.Score),
+		})
 	}
 	for _, f := range rep.Findings {
 		refs := f.Rule.References
@@ -271,7 +337,7 @@ func renderJSON(w io.Writer, rep *engine.Report, opt Options) error {
 			refs = []string{}
 		}
 		out.Findings = append(out.Findings, jsonFinding{
-			RuleID: f.Rule.ID, Severity: f.Severity.String(), Category: string(f.Rule.Category), Provider: f.Rule.Provider,
+			Stack: f.Stack, RuleID: f.Rule.ID, Severity: f.Severity.String(), Category: string(f.Rule.Category), Provider: f.Rule.Provider,
 			Resource: f.Resource, Message: f.Message, Remediation: f.Rule.Remediation, References: refs,
 		})
 	}
@@ -301,8 +367,16 @@ func renderMarkdown(w io.Writer, rep *engine.Report, opt Options) error {
 	if len(rep.Findings) == 0 {
 		b.WriteString("No findings.\n\n")
 	} else {
-		b.WriteString("| Severity | Rule | Resource | What is wrong | Fix |\n|---|---|---|---|---|\n")
+		multi := rep.Stacks != nil
+		if multi {
+			b.WriteString("| Stack | Severity | Rule | Resource | What is wrong | Fix |\n|---|---|---|---|---|---|\n")
+		} else {
+			b.WriteString("| Severity | Rule | Resource | What is wrong | Fix |\n|---|---|---|---|---|\n")
+		}
 		for _, f := range rep.Findings {
+			if multi {
+				fmt.Fprintf(&b, "| %s ", mdEscape(f.Stack))
+			}
 			fmt.Fprintf(&b, "| %s | %s | `%s` | %s | %s |\n",
 				strings.ToUpper(f.Severity.String()), f.Rule.ID, f.Resource, mdEscape(f.Message), mdEscape(f.Rule.Remediation))
 		}
@@ -325,17 +399,25 @@ func renderMarkdown(w io.Writer, rep *engine.Report, opt Options) error {
 		b.WriteString("\n\n")
 	}
 
+	if rep.Stacks != nil {
+		b.WriteString("### Stacks\n\n| Stack | Resources | Score | High | Medium | Low | Skipped |\n|---|---|---|---|---|---|---|\n")
+		for _, st := range rep.Stacks {
+			fmt.Fprintf(&b, "| %s | %d | %s | %d | %d | %d | %d |\n", mdEscape(st.Name), st.ResourcesScanned, scoreText(st.Score.Overall), st.High, st.Medium, st.Low, st.Skipped)
+		}
+		b.WriteString("\n")
+	}
+
 	if len(rep.Ignored) > 0 {
 		b.WriteString("### Ignored\n\nAccepted in the config file. They do not count towards the score.\n\n| Rule | Resource | Reason |\n|---|---|---|\n")
 		for _, ig := range rep.Ignored {
-			fmt.Fprintf(&b, "| %s | `%s` | %s |\n", ig.RuleID, ig.Resource, mdEscape(ig.Reason))
+			fmt.Fprintf(&b, "| %s | `%s`%s | %s |\n", ig.RuleID, ig.Resource, mdEscape(inStack(ig.Stack)), mdEscape(ig.Reason))
 		}
 		b.WriteString("\n")
 	}
 	if len(rep.Skipped) > 0 {
 		b.WriteString("### Skipped\n\nChecks that could not be decided from this file.\n\n| Rule | Resource | Reason |\n|---|---|---|\n")
 		for _, s := range rep.Skipped {
-			fmt.Fprintf(&b, "| %s | `%s` | %s |\n", s.RuleID, s.Resource, mdEscape(s.Reason))
+			fmt.Fprintf(&b, "| %s | `%s`%s | %s |\n", s.RuleID, s.Resource, mdEscape(inStack(s.Stack)), mdEscape(s.Reason))
 		}
 		b.WriteString("\n")
 	}

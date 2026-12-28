@@ -13,7 +13,6 @@ import (
 
 	"github.com/cloudtech-engineering/spofcheck/internal/config"
 	"github.com/cloudtech-engineering/spofcheck/internal/engine"
-	"github.com/cloudtech-engineering/spofcheck/internal/plan"
 	"github.com/cloudtech-engineering/spofcheck/internal/report"
 	"github.com/cloudtech-engineering/spofcheck/internal/rules"
 
@@ -105,19 +104,26 @@ func newScan(version string, stdout, stderr io.Writer) *cobra.Command {
 		providers                          []string
 	)
 	cmd := &cobra.Command{
-		Use:   "scan <plan.json>",
-		Short: "Scan a plan or state file and report reliability risks",
-		Long: `Scan the JSON produced by "terraform show -json" (a plan or a state).
+		Use:   "scan <plan.json | terraform.tfstate | directory>...",
+		Short: "Scan plan or state files and report reliability risks",
+		Long: `Scan the JSON produced by "terraform show -json" (a plan or a state), or a
+terraform.tfstate file as it is.
 
   terraform plan -out=tfplan
   terraform show -json tfplan > plan.json
   spofcheck scan plan.json
 
+Give a directory, or several paths, to scan many Terraform projects at once.
+Directories are searched for *.tfstate and *.json files. Each file is one
+"stack" in the report, named after its folder:
+
+  spofcheck scan ./states
+
 Exit codes: 0 no findings at or above --fail-on, 1 findings at or above
 --fail-on, 2 the input could not be read or parsed.`,
 		Args: func(_ *cobra.Command, args []string) error {
-			if len(args) != 1 {
-				return errors.New("scan needs exactly one file: spofcheck scan plan.json (create it with `terraform show -json tfplan > plan.json`)")
+			if len(args) == 0 {
+				return errors.New("scan needs a file or a directory: spofcheck scan plan.json (create it with `terraform show -json tfplan > plan.json`)")
 			}
 			return nil
 		},
@@ -149,11 +155,17 @@ Exit codes: 0 no findings at or above --fail-on, 1 findings at or above
 				}
 			}
 
-			p, err := plan.LoadFile(args[0])
+			single, multi, err := loadInputs(args, stderr)
 			if err != nil {
 				return err
 			}
-			rep := engine.Run(p, engine.Options{Rules: rules.All(), Config: cfg, Providers: only})
+			opts := engine.Options{Rules: rules.All(), Config: cfg, Providers: only}
+			var rep *engine.Report
+			if single != nil {
+				rep = engine.Run(single, opts)
+			} else {
+				rep = engine.RunAll(multi, opts)
+			}
 
 			out := stdout
 			color := false

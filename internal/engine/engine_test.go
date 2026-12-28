@@ -143,3 +143,44 @@ func TestRunEmpty(t *testing.T) {
 		t.Error("no checks means no score")
 	}
 }
+
+func TestRunAll(t *testing.T) {
+	rep := RunAll([]Input{
+		{Stack: "prod/db", Plan: testPlan()},
+		{Stack: "dev/db", Plan: testPlan()},
+		{Stack: "dev/empty", Plan: &plan.Plan{}},
+	}, Options{Rules: testRules()})
+
+	if len(rep.Stacks) != 3 || rep.Stacks[0].Name != "dev/db" || rep.Stacks[2].Name != "prod/db" {
+		t.Fatalf("Stacks = %+v, want three sorted by name", rep.Stacks)
+	}
+	if rep.ResourcesScanned != 14 || len(rep.Findings) != 8 {
+		t.Errorf("%d resources, %d findings, want 14 and 8", rep.ResourcesScanned, len(rep.Findings))
+	}
+	// The same address in two stacks gives two findings, each with its stack,
+	// grouped by stack and sorted by severity within it.
+	if rep.Findings[0].Stack != "dev/db" || rep.Findings[4].Stack != "prod/db" || rep.Findings[0].Resource != rep.Findings[4].Resource {
+		t.Errorf("findings are not grouped by stack: %+v", rep.Findings)
+	}
+	db := rep.Stacks[0]
+	if db.High != 2 || db.Medium != 1 || db.Low != 1 || db.Skipped != 1 || db.ResourcesScanned != 7 {
+		t.Errorf("stack summary = %+v", db)
+	}
+	if rep.Stacks[1].Score.Overall != nil {
+		t.Error("an empty stack has no score")
+	}
+	// Two identical stacks: the overall score equals the score of one.
+	if *rep.Score.Overall != *db.Score.Overall {
+		t.Errorf("overall = %d, stack = %d", *rep.Score.Overall, *db.Score.Overall)
+	}
+
+	known := func(string) bool { return true }
+	cfg, err := config.Parse([]byte("ignore:\n  - rule: SPOF-AWS-901\n    stack: dev/*\n    resource: \"*\"\n    reason: Dev\n"), known)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rep = RunAll([]Input{{Stack: "prod/db", Plan: testPlan()}, {Stack: "dev/db", Plan: testPlan()}}, Options{Rules: testRules(), Config: cfg})
+	if len(rep.Ignored) != 2 || rep.Ignored[0].Stack != "dev/db" {
+		t.Errorf("Ignored = %+v, want the two dev findings", rep.Ignored)
+	}
+}

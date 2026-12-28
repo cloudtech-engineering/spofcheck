@@ -21,10 +21,10 @@ severity:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if reason, ok := c.Ignored("SPOF-AWS-001", "aws_db_instance.dev_main"); !ok || reason != "Dev database, accepted risk" {
+	if reason, ok := c.Ignored("SPOF-AWS-001", "", "aws_db_instance.dev_main"); !ok || reason != "Dev database, accepted risk" {
 		t.Errorf("Ignored = %q, %v", reason, ok)
 	}
-	if _, ok := c.Ignored("SPOF-AWS-001", "aws_db_instance.orders"); ok {
+	if _, ok := c.Ignored("SPOF-AWS-001", "", "aws_db_instance.orders"); ok {
 		t.Error("orders must not be ignored")
 	}
 	if s, ok := c.SeverityFor("SPOF-GCP-007"); !ok || s != rules.Low {
@@ -57,11 +57,11 @@ func TestEmptyAndNil(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := c.Ignored("SPOF-AWS-001", "a.b"); ok {
+	if _, ok := c.Ignored("SPOF-AWS-001", "", "a.b"); ok {
 		t.Error("empty config ignores nothing")
 	}
 	var none *Config
-	if _, ok := none.Ignored("SPOF-AWS-001", "a.b"); ok {
+	if _, ok := none.Ignored("SPOF-AWS-001", "", "a.b"); ok {
 		t.Error("nil config ignores nothing")
 	}
 }
@@ -85,5 +85,21 @@ func TestMatch(t *testing.T) {
 		if got := Match(tt.pattern, tt.address); got != tt.want {
 			t.Errorf("Match(%q, %q) = %v, want %v", tt.pattern, tt.address, got, tt.want)
 		}
+	}
+}
+
+func TestIgnoreByStack(t *testing.T) {
+	c, err := Parse([]byte("ignore:\n  - rule: SPOF-AWS-001\n    stack: aws/*-dev/*\n    resource: \"*\"\n    reason: Dev accounts are single-AZ on purpose\n"), known)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := c.Ignored("SPOF-AWS-001", "aws/axoniq-dev/eu-central-1/db", "aws_db_instance.main"); !ok {
+		t.Error("the dev stack must be ignored")
+	}
+	if _, ok := c.Ignored("SPOF-AWS-001", "aws/axoniq-prod/eu-central-1/db", "aws_db_instance.main"); ok {
+		t.Error("the prod stack must not be ignored")
+	}
+	if _, ok := c.Ignored("SPOF-AWS-001", "", "aws_db_instance.main"); ok {
+		t.Error("a single file has no stack name, so a stack pattern does not match it")
 	}
 }

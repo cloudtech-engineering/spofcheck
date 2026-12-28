@@ -20,6 +20,10 @@ type Ignore struct {
 	Rule     string `yaml:"rule"`
 	Resource string `yaml:"resource"`
 	Reason   string `yaml:"reason"`
+	// Stack limits the entry to inputs whose stack name matches this
+	// pattern. It only matters when several files are scanned at once;
+	// empty means every stack.
+	Stack string `yaml:"stack"`
 }
 
 // Config is the content of .spofcheck.yaml.
@@ -57,6 +61,7 @@ func Parse(data []byte, known func(id string) bool) (*Config, error) {
 		ig.Rule = strings.ToUpper(strings.TrimSpace(ig.Rule))
 		ig.Resource = strings.TrimSpace(ig.Resource)
 		ig.Reason = strings.TrimSpace(ig.Reason)
+		ig.Stack = strings.TrimSpace(ig.Stack)
 		n := i + 1
 		switch {
 		case ig.Rule == "":
@@ -98,13 +103,14 @@ func (c *Config) SeverityFor(id string) (rules.Severity, bool) {
 	return s, ok
 }
 
-// Ignored returns the reason a finding is ignored, if it is.
-func (c *Config) Ignored(ruleID, address string) (reason string, ok bool) {
+// Ignored returns the reason a finding is ignored, if it is. stack is the
+// name of the input the resource came from, or "" for a single file.
+func (c *Config) Ignored(ruleID, stack, address string) (reason string, ok bool) {
 	if c == nil {
 		return "", false
 	}
 	for _, ig := range c.Ignore {
-		if ig.Rule == ruleID && Match(ig.Resource, address) {
+		if ig.Rule == ruleID && Match(ig.Resource, address) && (ig.Stack == "" || Match(ig.Stack, stack)) {
 			return ig.Reason, true
 		}
 	}
