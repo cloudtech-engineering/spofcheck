@@ -1,0 +1,1049 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.9.8",
+  "planned_values": {
+    "root_module": {
+      "resources": [
+        {
+          "address": "azurerm_linux_virtual_machine.bastion",
+          "mode": "managed",
+          "type": "azurerm_linux_virtual_machine",
+          "name": "bastion",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "name": "vm-bastion",
+            "location": "westeurope",
+            "resource_group_name": "rg-shop",
+            "size": "Standard_B2s",
+            "admin_username": "azureuser",
+            "admin_password": "FIXTURE-SECRET-do-not-print",
+            "disable_password_authentication": false,
+            "zone": null,
+            "availability_set_id": null,
+            "virtual_machine_scale_set_id": null
+          },
+          "sensitive_values": {
+            "admin_password": true
+          }
+        },
+        {
+          "address": "azurerm_availability_set.app",
+          "mode": "managed",
+          "type": "azurerm_availability_set",
+          "name": "app",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "name": "avset-app",
+            "location": "westeurope",
+            "resource_group_name": "rg-shop",
+            "platform_fault_domain_count": 3,
+            "platform_update_domain_count": 5,
+            "managed": true
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "azurerm_linux_virtual_machine.app",
+          "mode": "managed",
+          "type": "azurerm_linux_virtual_machine",
+          "name": "app",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "name": "vm-app-1",
+            "location": "westeurope",
+            "resource_group_name": "rg-shop",
+            "size": "Standard_D2s_v5",
+            "zone": null,
+            "virtual_machine_scale_set_id": null
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "azurerm_windows_virtual_machine.reports",
+          "mode": "managed",
+          "type": "azurerm_windows_virtual_machine",
+          "name": "reports",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "name": "vm-reports",
+            "location": "westeurope",
+            "resource_group_name": "rg-shop",
+            "size": "Standard_D2s_v5",
+            "zone": "1",
+            "availability_set_id": null,
+            "virtual_machine_scale_set_id": null
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "azurerm_linux_virtual_machine_scale_set.web",
+          "mode": "managed",
+          "type": "azurerm_linux_virtual_machine_scale_set",
+          "name": "web",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "name": "vmss-web",
+            "location": "westeurope",
+            "resource_group_name": "rg-shop",
+            "sku": "Standard_D2s_v5",
+            "instances": 3,
+            "zones": [
+              "1"
+            ]
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "azurerm_windows_virtual_machine_scale_set.workers",
+          "mode": "managed",
+          "type": "azurerm_windows_virtual_machine_scale_set",
+          "name": "workers",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "name": "vmss-workers",
+            "location": "westeurope",
+            "resource_group_name": "rg-shop",
+            "sku": "Standard_D2s_v5",
+            "instances": 2
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "azurerm_storage_account.logs",
+          "mode": "managed",
+          "type": "azurerm_storage_account",
+          "name": "logs",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "name": "stshoplogs",
+            "location": "westeurope",
+            "resource_group_name": "rg-shop",
+            "account_tier": "Standard",
+            "account_kind": "StorageV2",
+            "account_replication_type": "LRS",
+            "blob_properties": [
+              {
+                "versioning_enabled": false,
+                "change_feed_enabled": false,
+                "delete_retention_policy": [],
+                "container_delete_retention_policy": []
+              }
+            ]
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "azurerm_storage_account.assets",
+          "mode": "managed",
+          "type": "azurerm_storage_account",
+          "name": "assets",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "name": "stshopassets",
+            "location": "westeurope",
+            "resource_group_name": "rg-shop",
+            "account_tier": "Standard",
+            "account_kind": "StorageV2",
+            "account_replication_type": "GZRS"
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "azurerm_key_vault.main",
+          "mode": "managed",
+          "type": "azurerm_key_vault",
+          "name": "main",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "name": "kv-shop",
+            "location": "westeurope",
+            "resource_group_name": "rg-shop",
+            "sku_name": "standard",
+            "tenant_id": "00000000-0000-0000-0000-000000000000",
+            "soft_delete_retention_days": 7,
+            "purge_protection_enabled": false
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "azurerm_kubernetes_cluster.main",
+          "mode": "managed",
+          "type": "azurerm_kubernetes_cluster",
+          "name": "main",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "name": "aks-shop",
+            "location": "westeurope",
+            "resource_group_name": "rg-shop",
+            "dns_prefix": "shop",
+            "sku_tier": "Free",
+            "default_node_pool": [
+              {
+                "name": "system",
+                "vm_size": "Standard_D4s_v5",
+                "node_count": 1,
+                "auto_scaling_enabled": false,
+                "min_count": null,
+                "max_count": null,
+                "zones": null
+              }
+            ]
+          },
+          "sensitive_values": {}
+        }
+      ],
+      "child_modules": [
+        {
+          "address": "module.database",
+          "resources": [
+            {
+              "address": "module.database.azurerm_postgresql_flexible_server.orders",
+              "mode": "managed",
+              "type": "azurerm_postgresql_flexible_server",
+              "name": "orders",
+              "provider_name": "registry.terraform.io/hashicorp/azurerm",
+              "schema_version": 0,
+              "values": {
+                "name": "psql-shop-orders",
+                "location": "westeurope",
+                "resource_group_name": "rg-shop",
+                "version": "16",
+                "sku_name": "GP_Standard_D2s_v3",
+                "administrator_login": "psqladmin",
+                "administrator_password": "FIXTURE-SECRET-do-not-print",
+                "backup_retention_days": 7,
+                "geo_redundant_backup_enabled": false,
+                "create_mode": null,
+                "high_availability": [
+                  {
+                    "mode": "SameZone"
+                  }
+                ]
+              },
+              "sensitive_values": {
+                "administrator_password": true,
+                "high_availability": [
+                  {}
+                ]
+              }
+            },
+            {
+              "address": "module.database.azurerm_mysql_flexible_server.catalog",
+              "mode": "managed",
+              "type": "azurerm_mysql_flexible_server",
+              "name": "catalog",
+              "provider_name": "registry.terraform.io/hashicorp/azurerm",
+              "schema_version": 0,
+              "values": {
+                "name": "mysql-shop-catalog",
+                "location": "westeurope",
+                "resource_group_name": "rg-shop",
+                "version": "8.0.21",
+                "sku_name": "GP_Standard_D2ds_v4",
+                "administrator_login": "mysqladmin",
+                "administrator_password": "FIXTURE-SECRET-do-not-print",
+                "geo_redundant_backup_enabled": true,
+                "create_mode": null,
+                "high_availability": [
+                  {
+                    "mode": "ZoneRedundant"
+                  }
+                ]
+              },
+              "sensitive_values": {
+                "administrator_password": true,
+                "high_availability": [
+                  {}
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "resource_changes": [
+    {
+      "address": "azurerm_linux_virtual_machine.bastion",
+      "mode": "managed",
+      "type": "azurerm_linux_virtual_machine",
+      "name": "bastion",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "vm-bastion",
+          "location": "westeurope",
+          "resource_group_name": "rg-shop",
+          "size": "Standard_B2s",
+          "admin_username": "azureuser",
+          "admin_password": "FIXTURE-SECRET-do-not-print",
+          "disable_password_authentication": false,
+          "zone": null,
+          "availability_set_id": null,
+          "virtual_machine_scale_set_id": null
+        },
+        "after_unknown": {
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "admin_password": true
+        }
+      }
+    },
+    {
+      "address": "azurerm_availability_set.app",
+      "mode": "managed",
+      "type": "azurerm_availability_set",
+      "name": "app",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "avset-app",
+          "location": "westeurope",
+          "resource_group_name": "rg-shop",
+          "platform_fault_domain_count": 3,
+          "platform_update_domain_count": 5,
+          "managed": true
+        },
+        "after_unknown": {
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "azurerm_linux_virtual_machine.app",
+      "mode": "managed",
+      "type": "azurerm_linux_virtual_machine",
+      "name": "app",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "vm-app-1",
+          "location": "westeurope",
+          "resource_group_name": "rg-shop",
+          "size": "Standard_D2s_v5",
+          "zone": null,
+          "virtual_machine_scale_set_id": null
+        },
+        "after_unknown": {
+          "id": true,
+          "availability_set_id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "azurerm_windows_virtual_machine.reports",
+      "mode": "managed",
+      "type": "azurerm_windows_virtual_machine",
+      "name": "reports",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "vm-reports",
+          "location": "westeurope",
+          "resource_group_name": "rg-shop",
+          "size": "Standard_D2s_v5",
+          "zone": "1",
+          "availability_set_id": null,
+          "virtual_machine_scale_set_id": null
+        },
+        "after_unknown": {
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "azurerm_linux_virtual_machine_scale_set.web",
+      "mode": "managed",
+      "type": "azurerm_linux_virtual_machine_scale_set",
+      "name": "web",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "vmss-web",
+          "location": "westeurope",
+          "resource_group_name": "rg-shop",
+          "sku": "Standard_D2s_v5",
+          "instances": 3,
+          "zones": [
+            "1"
+          ]
+        },
+        "after_unknown": {
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "azurerm_windows_virtual_machine_scale_set.workers",
+      "mode": "managed",
+      "type": "azurerm_windows_virtual_machine_scale_set",
+      "name": "workers",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "vmss-workers",
+          "location": "westeurope",
+          "resource_group_name": "rg-shop",
+          "sku": "Standard_D2s_v5",
+          "instances": 2
+        },
+        "after_unknown": {
+          "id": true,
+          "zones": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "azurerm_storage_account.logs",
+      "mode": "managed",
+      "type": "azurerm_storage_account",
+      "name": "logs",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "stshoplogs",
+          "location": "westeurope",
+          "resource_group_name": "rg-shop",
+          "account_tier": "Standard",
+          "account_kind": "StorageV2",
+          "account_replication_type": "LRS",
+          "blob_properties": [
+            {
+              "versioning_enabled": false,
+              "change_feed_enabled": false,
+              "delete_retention_policy": [],
+              "container_delete_retention_policy": []
+            }
+          ]
+        },
+        "after_unknown": {
+          "id": true,
+          "blob_properties": [
+            {
+              "delete_retention_policy": [],
+              "container_delete_retention_policy": []
+            }
+          ]
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "azurerm_storage_account.assets",
+      "mode": "managed",
+      "type": "azurerm_storage_account",
+      "name": "assets",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "stshopassets",
+          "location": "westeurope",
+          "resource_group_name": "rg-shop",
+          "account_tier": "Standard",
+          "account_kind": "StorageV2",
+          "account_replication_type": "GZRS"
+        },
+        "after_unknown": {
+          "id": true,
+          "blob_properties": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "azurerm_key_vault.main",
+      "mode": "managed",
+      "type": "azurerm_key_vault",
+      "name": "main",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "kv-shop",
+          "location": "westeurope",
+          "resource_group_name": "rg-shop",
+          "sku_name": "standard",
+          "tenant_id": "00000000-0000-0000-0000-000000000000",
+          "soft_delete_retention_days": 7,
+          "purge_protection_enabled": false
+        },
+        "after_unknown": {
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "azurerm_kubernetes_cluster.main",
+      "mode": "managed",
+      "type": "azurerm_kubernetes_cluster",
+      "name": "main",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "aks-shop",
+          "location": "westeurope",
+          "resource_group_name": "rg-shop",
+          "dns_prefix": "shop",
+          "sku_tier": "Free",
+          "default_node_pool": [
+            {
+              "name": "system",
+              "vm_size": "Standard_D4s_v5",
+              "node_count": 1,
+              "auto_scaling_enabled": false,
+              "min_count": null,
+              "max_count": null,
+              "zones": null
+            }
+          ]
+        },
+        "after_unknown": {
+          "id": true,
+          "default_node_pool": [
+            {
+              "node_labels": true
+            }
+          ]
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "module.database.azurerm_postgresql_flexible_server.orders",
+      "mode": "managed",
+      "type": "azurerm_postgresql_flexible_server",
+      "name": "orders",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "module_address": "module.database",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "psql-shop-orders",
+          "location": "westeurope",
+          "resource_group_name": "rg-shop",
+          "version": "16",
+          "sku_name": "GP_Standard_D2s_v3",
+          "administrator_login": "psqladmin",
+          "administrator_password": "FIXTURE-SECRET-do-not-print",
+          "backup_retention_days": 7,
+          "geo_redundant_backup_enabled": false,
+          "create_mode": null,
+          "high_availability": [
+            {
+              "mode": "SameZone"
+            }
+          ]
+        },
+        "after_unknown": {
+          "id": true,
+          "high_availability": [
+            {
+              "standby_availability_zone": true
+            }
+          ]
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "administrator_password": true,
+          "high_availability": [
+            {}
+          ]
+        }
+      }
+    },
+    {
+      "address": "module.database.azurerm_mysql_flexible_server.catalog",
+      "mode": "managed",
+      "type": "azurerm_mysql_flexible_server",
+      "name": "catalog",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "module_address": "module.database",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "mysql-shop-catalog",
+          "location": "westeurope",
+          "resource_group_name": "rg-shop",
+          "version": "8.0.21",
+          "sku_name": "GP_Standard_D2ds_v4",
+          "administrator_login": "mysqladmin",
+          "administrator_password": "FIXTURE-SECRET-do-not-print",
+          "geo_redundant_backup_enabled": true,
+          "create_mode": null,
+          "high_availability": [
+            {
+              "mode": "ZoneRedundant"
+            }
+          ]
+        },
+        "after_unknown": {
+          "id": true,
+          "high_availability": [
+            {
+              "standby_availability_zone": true
+            }
+          ]
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "administrator_password": true,
+          "high_availability": [
+            {}
+          ]
+        }
+      }
+    },
+    {
+      "address": "azurerm_storage_account.legacy",
+      "mode": "managed",
+      "type": "azurerm_storage_account",
+      "name": "legacy",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "delete"
+        ],
+        "before": {
+          "name": "stshoplegacy",
+          "location": "westeurope",
+          "resource_group_name": "rg-shop",
+          "account_tier": "Standard",
+          "account_kind": "StorageV2",
+          "account_replication_type": "LRS"
+        },
+        "after": null,
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": false
+      }
+    }
+  ],
+  "configuration": {
+    "provider_config": {
+      "azurerm": {
+        "name": "azurerm",
+        "full_name": "registry.terraform.io/hashicorp/azurerm"
+      }
+    },
+    "root_module": {
+      "resources": [
+        {
+          "address": "azurerm_linux_virtual_machine.bastion",
+          "mode": "managed",
+          "type": "azurerm_linux_virtual_machine",
+          "name": "bastion",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "name": {
+              "constant_value": "vm-bastion"
+            },
+            "location": {
+              "constant_value": "westeurope"
+            },
+            "resource_group_name": {
+              "constant_value": "rg-shop"
+            },
+            "size": {
+              "constant_value": "Standard_B2s"
+            },
+            "admin_password": {
+              "references": [
+                "var.bastion_password"
+              ]
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "azurerm_availability_set.app",
+          "mode": "managed",
+          "type": "azurerm_availability_set",
+          "name": "app",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "name": {
+              "constant_value": "avset-app"
+            },
+            "location": {
+              "constant_value": "westeurope"
+            },
+            "resource_group_name": {
+              "constant_value": "rg-shop"
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "azurerm_linux_virtual_machine.app",
+          "mode": "managed",
+          "type": "azurerm_linux_virtual_machine",
+          "name": "app",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "name": {
+              "constant_value": "vm-app-1"
+            },
+            "location": {
+              "constant_value": "westeurope"
+            },
+            "resource_group_name": {
+              "constant_value": "rg-shop"
+            },
+            "size": {
+              "constant_value": "Standard_D2s_v5"
+            },
+            "availability_set_id": {
+              "references": [
+                "azurerm_availability_set.app.id",
+                "azurerm_availability_set.app"
+              ]
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "azurerm_windows_virtual_machine.reports",
+          "mode": "managed",
+          "type": "azurerm_windows_virtual_machine",
+          "name": "reports",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "name": {
+              "constant_value": "vm-reports"
+            },
+            "location": {
+              "constant_value": "westeurope"
+            },
+            "resource_group_name": {
+              "constant_value": "rg-shop"
+            },
+            "zone": {
+              "constant_value": "1"
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "azurerm_linux_virtual_machine_scale_set.web",
+          "mode": "managed",
+          "type": "azurerm_linux_virtual_machine_scale_set",
+          "name": "web",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "name": {
+              "constant_value": "vmss-web"
+            },
+            "location": {
+              "constant_value": "westeurope"
+            },
+            "resource_group_name": {
+              "constant_value": "rg-shop"
+            },
+            "instances": {
+              "constant_value": 3
+            },
+            "zones": {
+              "constant_value": [
+                "1"
+              ]
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "azurerm_windows_virtual_machine_scale_set.workers",
+          "mode": "managed",
+          "type": "azurerm_windows_virtual_machine_scale_set",
+          "name": "workers",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "name": {
+              "constant_value": "vmss-workers"
+            },
+            "location": {
+              "constant_value": "westeurope"
+            },
+            "resource_group_name": {
+              "constant_value": "rg-shop"
+            },
+            "instances": {
+              "constant_value": 2
+            },
+            "zones": {
+              "references": [
+                "data.azurerm_location.current.zone_mappings",
+                "data.azurerm_location.current"
+              ]
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "azurerm_storage_account.logs",
+          "mode": "managed",
+          "type": "azurerm_storage_account",
+          "name": "logs",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "name": {
+              "constant_value": "stshoplogs"
+            },
+            "location": {
+              "constant_value": "westeurope"
+            },
+            "resource_group_name": {
+              "constant_value": "rg-shop"
+            },
+            "account_tier": {
+              "constant_value": "Standard"
+            },
+            "account_replication_type": {
+              "constant_value": "LRS"
+            },
+            "blob_properties": [
+              {
+                "versioning_enabled": {
+                  "constant_value": false
+                }
+              }
+            ]
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "azurerm_storage_account.assets",
+          "mode": "managed",
+          "type": "azurerm_storage_account",
+          "name": "assets",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "name": {
+              "constant_value": "stshopassets"
+            },
+            "location": {
+              "constant_value": "westeurope"
+            },
+            "resource_group_name": {
+              "constant_value": "rg-shop"
+            },
+            "account_tier": {
+              "constant_value": "Standard"
+            },
+            "account_replication_type": {
+              "constant_value": "GZRS"
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "azurerm_key_vault.main",
+          "mode": "managed",
+          "type": "azurerm_key_vault",
+          "name": "main",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "name": {
+              "constant_value": "kv-shop"
+            },
+            "location": {
+              "constant_value": "westeurope"
+            },
+            "resource_group_name": {
+              "constant_value": "rg-shop"
+            },
+            "sku_name": {
+              "constant_value": "standard"
+            },
+            "purge_protection_enabled": {
+              "constant_value": false
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "azurerm_kubernetes_cluster.main",
+          "mode": "managed",
+          "type": "azurerm_kubernetes_cluster",
+          "name": "main",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "name": {
+              "constant_value": "aks-shop"
+            },
+            "location": {
+              "constant_value": "westeurope"
+            },
+            "resource_group_name": {
+              "constant_value": "rg-shop"
+            },
+            "dns_prefix": {
+              "constant_value": "shop"
+            },
+            "default_node_pool": [
+              {
+                "name": {
+                  "constant_value": "system"
+                },
+                "vm_size": {
+                  "constant_value": "Standard_D4s_v5"
+                },
+                "node_count": {
+                  "constant_value": 1
+                }
+              }
+            ]
+          },
+          "schema_version": 0
+        }
+      ],
+      "module_calls": {
+        "database": {
+          "source": "./modules/database",
+          "expressions": {
+            "location": {
+              "constant_value": "westeurope"
+            }
+          },
+          "module": {
+            "resources": [
+              {
+                "address": "azurerm_postgresql_flexible_server.orders",
+                "mode": "managed",
+                "type": "azurerm_postgresql_flexible_server",
+                "name": "orders",
+                "provider_config_key": "azurerm",
+                "expressions": {
+                  "name": {
+                    "constant_value": "psql-shop-orders"
+                  },
+                  "location": {
+                    "references": [
+                      "var.location"
+                    ]
+                  },
+                  "administrator_password": {
+                    "references": [
+                      "random_password.orders.result",
+                      "random_password.orders"
+                    ]
+                  },
+                  "high_availability": [
+                    {
+                      "mode": {
+                        "constant_value": "SameZone"
+                      }
+                    }
+                  ]
+                },
+                "schema_version": 0
+              },
+              {
+                "address": "azurerm_mysql_flexible_server.catalog",
+                "mode": "managed",
+                "type": "azurerm_mysql_flexible_server",
+                "name": "catalog",
+                "provider_config_key": "azurerm",
+                "expressions": {
+                  "name": {
+                    "constant_value": "mysql-shop-catalog"
+                  },
+                  "location": {
+                    "references": [
+                      "var.location"
+                    ]
+                  },
+                  "geo_redundant_backup_enabled": {
+                    "constant_value": true
+                  },
+                  "high_availability": [
+                    {
+                      "mode": {
+                        "constant_value": "ZoneRedundant"
+                      }
+                    }
+                  ]
+                },
+                "schema_version": 0
+              }
+            ],
+            "variables": {
+              "location": {}
+            }
+          }
+        }
+      }
+    }
+  }
+}
