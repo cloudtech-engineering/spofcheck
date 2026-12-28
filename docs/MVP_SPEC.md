@@ -111,6 +111,18 @@ Arguments known to behave this way: `multi_az` and `backup_retention_period` (RD
 - 007: a new bucket with neither block set is skipped in a plan, because both blocks are computed.
 - 008: `target_size` defaults to `0`. For node pools, an absent `node_count` falls back to `initial_node_count`. A regional cluster without `node_locations` counts as at least two zones. An autoscaler with `mode = "OFF"` is ignored.
 
+### Input: native state files and many projects at once
+
+Added on 2026-12-28, after the first look at a real repository with about a hundred Terraform projects, one state each.
+
+- `spofcheck scan` also reads a native `terraform.tfstate` file (format version 4), not only `terraform show -json` output. A state bucket can then be copied down and scanned without running `terraform init` in every project.
+- `spofcheck scan` accepts a directory or several paths. Directories are searched for `*.tfstate` and `*.json`; `.terraform`, `.git` and `node_modules` are not entered. JSON files that are not Terraform plans or states are passed over in silence. A state file that cannot be read is named on stderr and does not stop the scan; named explicitly on the command line it is an error (exit code 2). A directory with nothing to scan is an error.
+- Each file is a **stack**, named after its folder relative to the directory given (`prod/network/terraform.tfstate` is the stack `prod/network`). A file with a name that is not generic keeps it (`states/db.json` is `states/db`).
+- Stacks are evaluated separately. Cross-resource rules never relate resources of different stacks, because addresses are unique only within one state. Following links across states is a v0.2 candidate.
+- A scan of exactly one file behaves and prints exactly as before.
+- In `.spofcheck.yaml`, an ignore entry may carry a `stack` pattern.
+- JSON output, additive, `schema_version` stays 1: findings, skipped and ignored entries gain `"stack"`, and a top-level `"stacks"` array lists each stack with `name`, `resources_scanned`, `findings`, `skipped`, `ignored` and `score`. Both are absent for a single-file scan.
+
 ### Output
 
 - The JSON output follows the schema below exactly and has no footer field. Text and Markdown end with the one-line footer.

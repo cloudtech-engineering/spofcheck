@@ -39,7 +39,25 @@ terraform show -json tfplan > plan.json
 spofcheck scan plan.json
 ```
 
-It also accepts a state file exported with `terraform show -json`, so you can review what is already deployed.
+It also accepts a state, so you can review what is already deployed: either the output of `terraform show -json`, or a `terraform.tfstate` file as it is.
+
+### Many Terraform projects at once
+
+A repository with one Terraform project per folder has one state per folder. Give `spofcheck` a directory and it scans every state and plan it finds below it, in one report:
+
+```bash
+# Copy the state bucket down once, then scan the lot. No terraform init needed.
+gsutil -m rsync -r gs://my-tfstate-bucket ./states     # or: aws s3 sync s3://my-tfstate-bucket ./states
+spofcheck scan ./states
+```
+
+Directories are searched for `*.tfstate` files and for `*.json` files written by `terraform show -json`. Each file is one **stack** in the report, named after its folder (`prod/eu-central-1/network`), with its own score and a combined score for everything. Other JSON files and `.terraform` folders are passed over.
+
+If the states are not in a bucket you can reach, [examples/scan-all.sh](examples/scan-all.sh) walks a repository and exports each project's state with Terraform.
+
+Each stack is checked on its own. A rule that needs two resources (a NAT gateway and the subnets it serves) finds them only when both are in the same state.
+
+State files contain secrets. Keep the copies out of version control and delete them when you are done.
 
 ### Example output
 
@@ -80,7 +98,7 @@ Homebrew and a container image are planned for after v0.1.0.
 ## Usage
 
 ```
-spofcheck scan <plan.json> [flags]
+spofcheck scan <plan.json | terraform.tfstate | directory>... [flags]
 
 Flags:
   --format string     Output format: text, json, markdown (default "text")
@@ -126,6 +144,16 @@ severity:
   SPOF-GCP-007: low
 ```
 
+When several stacks are scanned at once, an ignore entry can be limited to some of them with a `stack` pattern:
+
+```yaml
+ignore:
+  - rule: SPOF-GCP-001
+    stack: gcp/*-dev/*
+    resource: "*"
+    reason: Dev projects run zonal databases on purpose
+```
+
 Every ignored finding is still counted in the report summary, with its reason, so accepted risks stay visible.
 
 ## What it checks
@@ -157,7 +185,7 @@ The score runs from 0 to 100 and is the weighted share of applicable checks that
 ## Privacy and trust
 
 - Runs entirely offline. No network access, no telemetry, no update checks.
-- Reads only the file you give it and writes only where you tell it.
+- Reads only the files or directories you give it and writes only where you tell it.
 - Never asks for cloud credentials.
 - Plan files can contain secrets. `spofcheck` never prints attribute values other than the ones a rule evaluates, and none of the built-in rules evaluate sensitive attributes.
 
