@@ -1,0 +1,1020 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.14.3",
+  "planned_values": {
+    "root_module": {
+      "resources": [
+        {
+          "address": "google_sql_database_instance.orders",
+          "mode": "managed",
+          "type": "google_sql_database_instance",
+          "name": "orders",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "name": "orders",
+            "database_version": "POSTGRES_16",
+            "region": "europe-west1",
+            "deletion_protection": true,
+            "master_instance_name": null,
+            "settings": [
+              {
+                "tier": "db-custom-2-7680",
+                "edition": "ENTERPRISE",
+                "availability_type": "REGIONAL",
+                "backup_configuration": [
+                  {
+                    "enabled": true,
+                    "start_time": "02:00",
+                    "point_in_time_recovery_enabled": true
+                  }
+                ]
+              }
+            ]
+          },
+          "sensitive_values": {
+            "settings": [
+              {}
+            ]
+          }
+        },
+        {
+          "address": "google_sql_database_instance.reporting",
+          "mode": "managed",
+          "type": "google_sql_database_instance",
+          "name": "reporting",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "name": "reporting",
+            "database_version": "MYSQL_8_0",
+            "region": "europe-west1",
+            "deletion_protection": true,
+            "master_instance_name": null,
+            "settings": [
+              {
+                "tier": "db-n1-standard-2",
+                "availability_type": "REGIONAL",
+                "backup_configuration": [
+                  {
+                    "enabled": true,
+                    "binary_log_enabled": true
+                  }
+                ]
+              }
+            ]
+          },
+          "sensitive_values": {
+            "settings": [
+              {}
+            ]
+          }
+        },
+        {
+          "address": "google_redis_instance.sessions",
+          "mode": "managed",
+          "type": "google_redis_instance",
+          "name": "sessions",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "name": "sessions",
+            "tier": "STANDARD_HA",
+            "memory_size_gb": 1,
+            "region": "europe-west1"
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "google_storage_bucket.uploads",
+          "mode": "managed",
+          "type": "google_storage_bucket",
+          "name": "uploads",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "name": "example-uploads",
+            "location": "EU",
+            "force_destroy": false,
+            "versioning": [
+              {
+                "enabled": true
+              }
+            ]
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "google_storage_bucket.exports",
+          "mode": "managed",
+          "type": "google_storage_bucket",
+          "name": "exports",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "name": "example-exports",
+            "location": "EU",
+            "force_destroy": false,
+            "versioning": [
+              {
+                "enabled": false
+              }
+            ],
+            "soft_delete_policy": [
+              {
+                "retention_duration_seconds": 1209600
+              }
+            ]
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "google_compute_region_instance_group_manager.web",
+          "mode": "managed",
+          "type": "google_compute_region_instance_group_manager",
+          "name": "web",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "name": "web",
+            "base_instance_name": "web",
+            "region": "europe-west1",
+            "version": [
+              {
+                "name": "primary"
+              }
+            ],
+            "target_size": 3
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "google_compute_region_instance_group_manager.api",
+          "mode": "managed",
+          "type": "google_compute_region_instance_group_manager",
+          "name": "api",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "name": "api",
+            "base_instance_name": "api",
+            "region": "europe-west1",
+            "version": [
+              {
+                "name": "primary"
+              }
+            ]
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "google_compute_region_autoscaler.api",
+          "mode": "managed",
+          "type": "google_compute_region_autoscaler",
+          "name": "api",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "name": "api",
+            "region": "europe-west1",
+            "autoscaling_policy": [
+              {
+                "min_replicas": 2,
+                "max_replicas": 6,
+                "mode": "ON",
+                "cpu_utilization": [
+                  {
+                    "target": 0.6
+                  }
+                ]
+              }
+            ]
+          },
+          "sensitive_values": {}
+        }
+      ],
+      "child_modules": [
+        {
+          "address": "module.gke",
+          "resources": [
+            {
+              "address": "module.gke.google_container_cluster.main",
+              "mode": "managed",
+              "type": "google_container_cluster",
+              "name": "main",
+              "provider_name": "registry.terraform.io/hashicorp/google",
+              "schema_version": 0,
+              "values": {
+                "name": "main",
+                "location": "europe-west1",
+                "initial_node_count": 1,
+                "remove_default_node_pool": true,
+                "deletion_protection": true
+              },
+              "sensitive_values": {}
+            },
+            {
+              "address": "module.gke.google_container_node_pool.general",
+              "mode": "managed",
+              "type": "google_container_node_pool",
+              "name": "general",
+              "provider_name": "registry.terraform.io/hashicorp/google",
+              "schema_version": 0,
+              "values": {
+                "name": "general",
+                "cluster": "main",
+                "autoscaling": [],
+                "node_count": 1
+              },
+              "sensitive_values": {}
+            },
+            {
+              "address": "module.gke.google_container_node_pool.burst",
+              "mode": "managed",
+              "type": "google_container_node_pool",
+              "name": "burst",
+              "provider_name": "registry.terraform.io/hashicorp/google",
+              "schema_version": 0,
+              "values": {
+                "name": "burst",
+                "cluster": "main",
+                "autoscaling": [
+                  {
+                    "min_node_count": null,
+                    "max_node_count": null,
+                    "total_min_node_count": 2,
+                    "total_max_node_count": 12
+                  }
+                ]
+              },
+              "sensitive_values": {}
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "resource_changes": [
+    {
+      "address": "google_sql_database_instance.orders",
+      "mode": "managed",
+      "type": "google_sql_database_instance",
+      "name": "orders",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "orders",
+          "database_version": "POSTGRES_16",
+          "region": "europe-west1",
+          "deletion_protection": true,
+          "master_instance_name": null,
+          "settings": [
+            {
+              "tier": "db-custom-2-7680",
+              "edition": "ENTERPRISE",
+              "availability_type": "REGIONAL",
+              "backup_configuration": [
+                {
+                  "enabled": true,
+                  "start_time": "02:00",
+                  "point_in_time_recovery_enabled": true
+                }
+              ]
+            }
+          ]
+        },
+        "after_unknown": {
+          "id": true,
+          "connection_name": true,
+          "self_link": true,
+          "settings": [
+            {
+              "backup_configuration": [
+                {
+                  "backup_retention_settings": true
+                }
+              ]
+            }
+          ]
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "settings": [
+            {}
+          ]
+        }
+      }
+    },
+    {
+      "address": "google_sql_database_instance.reporting",
+      "mode": "managed",
+      "type": "google_sql_database_instance",
+      "name": "reporting",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "reporting",
+          "database_version": "MYSQL_8_0",
+          "region": "europe-west1",
+          "deletion_protection": true,
+          "master_instance_name": null,
+          "settings": [
+            {
+              "tier": "db-n1-standard-2",
+              "availability_type": "REGIONAL",
+              "backup_configuration": [
+                {
+                  "enabled": true,
+                  "binary_log_enabled": true
+                }
+              ]
+            }
+          ]
+        },
+        "after_unknown": {
+          "id": true,
+          "connection_name": true,
+          "self_link": true,
+          "settings": [
+            {
+              "backup_configuration": [
+                {
+                  "backup_retention_settings": true
+                }
+              ]
+            }
+          ]
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "settings": [
+            {}
+          ]
+        }
+      }
+    },
+    {
+      "address": "google_redis_instance.sessions",
+      "mode": "managed",
+      "type": "google_redis_instance",
+      "name": "sessions",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "sessions",
+          "tier": "STANDARD_HA",
+          "memory_size_gb": 1,
+          "region": "europe-west1"
+        },
+        "after_unknown": {
+          "id": true,
+          "host": true,
+          "current_location_id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_storage_bucket.uploads",
+      "mode": "managed",
+      "type": "google_storage_bucket",
+      "name": "uploads",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "example-uploads",
+          "location": "EU",
+          "force_destroy": false,
+          "versioning": [
+            {
+              "enabled": true
+            }
+          ]
+        },
+        "after_unknown": {
+          "id": true,
+          "self_link": true,
+          "url": true,
+          "soft_delete_policy": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_storage_bucket.exports",
+      "mode": "managed",
+      "type": "google_storage_bucket",
+      "name": "exports",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "example-exports",
+          "location": "EU",
+          "force_destroy": false,
+          "versioning": [
+            {
+              "enabled": false
+            }
+          ],
+          "soft_delete_policy": [
+            {
+              "retention_duration_seconds": 1209600
+            }
+          ]
+        },
+        "after_unknown": {
+          "id": true,
+          "self_link": true,
+          "url": true,
+          "soft_delete_policy": [
+            {
+              "effective_time": true
+            }
+          ]
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_compute_region_instance_group_manager.web",
+      "mode": "managed",
+      "type": "google_compute_region_instance_group_manager",
+      "name": "web",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "web",
+          "base_instance_name": "web",
+          "region": "europe-west1",
+          "version": [
+            {
+              "name": "primary"
+            }
+          ],
+          "target_size": 3
+        },
+        "after_unknown": {
+          "id": true,
+          "self_link": true,
+          "instance_group": true,
+          "version": [
+            {
+              "instance_template": true
+            }
+          ],
+          "distribution_policy_zones": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_compute_region_instance_group_manager.api",
+      "mode": "managed",
+      "type": "google_compute_region_instance_group_manager",
+      "name": "api",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "api",
+          "base_instance_name": "api",
+          "region": "europe-west1",
+          "version": [
+            {
+              "name": "primary"
+            }
+          ]
+        },
+        "after_unknown": {
+          "id": true,
+          "self_link": true,
+          "instance_group": true,
+          "version": [
+            {
+              "instance_template": true
+            }
+          ],
+          "distribution_policy_zones": true,
+          "target_size": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_compute_region_autoscaler.api",
+      "mode": "managed",
+      "type": "google_compute_region_autoscaler",
+      "name": "api",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "api",
+          "region": "europe-west1",
+          "autoscaling_policy": [
+            {
+              "min_replicas": 2,
+              "max_replicas": 6,
+              "mode": "ON",
+              "cpu_utilization": [
+                {
+                  "target": 0.6
+                }
+              ]
+            }
+          ]
+        },
+        "after_unknown": {
+          "id": true,
+          "self_link": true,
+          "target": true,
+          "autoscaling_policy": [
+            {
+              "cpu_utilization": [
+                {}
+              ]
+            }
+          ]
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "module.gke.google_container_cluster.main",
+      "module_address": "module.gke",
+      "mode": "managed",
+      "type": "google_container_cluster",
+      "name": "main",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "main",
+          "location": "europe-west1",
+          "initial_node_count": 1,
+          "remove_default_node_pool": true,
+          "deletion_protection": true
+        },
+        "after_unknown": {
+          "id": true,
+          "endpoint": true,
+          "master_version": true,
+          "node_locations": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "module.gke.google_container_node_pool.general",
+      "module_address": "module.gke",
+      "mode": "managed",
+      "type": "google_container_node_pool",
+      "name": "general",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "general",
+          "cluster": "main",
+          "autoscaling": [],
+          "node_count": 1
+        },
+        "after_unknown": {
+          "id": true,
+          "node_locations": true,
+          "instance_group_urls": true,
+          "autoscaling": []
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "module.gke.google_container_node_pool.burst",
+      "module_address": "module.gke",
+      "mode": "managed",
+      "type": "google_container_node_pool",
+      "name": "burst",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "burst",
+          "cluster": "main",
+          "autoscaling": [
+            {
+              "min_node_count": null,
+              "max_node_count": null,
+              "total_min_node_count": 2,
+              "total_max_node_count": 12
+            }
+          ]
+        },
+        "after_unknown": {
+          "id": true,
+          "node_locations": true,
+          "instance_group_urls": true,
+          "autoscaling": [
+            {
+              "location_policy": true
+            }
+          ],
+          "node_count": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    }
+  ],
+  "configuration": {
+    "provider_config": {
+      "google": {
+        "name": "google",
+        "full_name": "registry.terraform.io/hashicorp/google",
+        "expressions": {
+          "project": {
+            "constant_value": "example-project"
+          },
+          "region": {
+            "constant_value": "europe-west1"
+          }
+        }
+      }
+    },
+    "root_module": {
+      "resources": [
+        {
+          "address": "google_sql_database_instance.orders",
+          "mode": "managed",
+          "type": "google_sql_database_instance",
+          "name": "orders",
+          "provider_config_key": "google",
+          "expressions": {
+            "name": {
+              "constant_value": "orders"
+            },
+            "database_version": {
+              "constant_value": "POSTGRES_16"
+            },
+            "region": {
+              "constant_value": "europe-west1"
+            },
+            "settings": [
+              {
+                "tier": {
+                  "constant_value": "db-custom-2-7680"
+                },
+                "edition": {
+                  "constant_value": "ENTERPRISE"
+                },
+                "availability_type": {
+                  "constant_value": "REGIONAL"
+                },
+                "backup_configuration": [
+                  {
+                    "enabled": {
+                      "constant_value": true
+                    },
+                    "start_time": {
+                      "constant_value": "02:00"
+                    },
+                    "point_in_time_recovery_enabled": {
+                      "constant_value": true
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "google_sql_database_instance.reporting",
+          "mode": "managed",
+          "type": "google_sql_database_instance",
+          "name": "reporting",
+          "provider_config_key": "google",
+          "expressions": {
+            "name": {
+              "constant_value": "reporting"
+            },
+            "database_version": {
+              "constant_value": "MYSQL_8_0"
+            },
+            "region": {
+              "constant_value": "europe-west1"
+            },
+            "settings": [
+              {
+                "tier": {
+                  "constant_value": "db-n1-standard-2"
+                },
+                "availability_type": {
+                  "constant_value": "REGIONAL"
+                },
+                "backup_configuration": [
+                  {
+                    "enabled": {
+                      "constant_value": true
+                    },
+                    "binary_log_enabled": {
+                      "constant_value": true
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "google_redis_instance.sessions",
+          "mode": "managed",
+          "type": "google_redis_instance",
+          "name": "sessions",
+          "provider_config_key": "google",
+          "expressions": {
+            "name": {
+              "constant_value": "sessions"
+            },
+            "tier": {
+              "constant_value": "STANDARD_HA"
+            },
+            "memory_size_gb": {
+              "constant_value": 1
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "google_storage_bucket.uploads",
+          "mode": "managed",
+          "type": "google_storage_bucket",
+          "name": "uploads",
+          "provider_config_key": "google",
+          "expressions": {
+            "name": {
+              "constant_value": "example-uploads"
+            },
+            "location": {
+              "constant_value": "EU"
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "google_storage_bucket.exports",
+          "mode": "managed",
+          "type": "google_storage_bucket",
+          "name": "exports",
+          "provider_config_key": "google",
+          "expressions": {
+            "name": {
+              "constant_value": "example-exports"
+            },
+            "location": {
+              "constant_value": "EU"
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "google_compute_region_instance_group_manager.web",
+          "mode": "managed",
+          "type": "google_compute_region_instance_group_manager",
+          "name": "web",
+          "provider_config_key": "google",
+          "expressions": {
+            "name": {
+              "constant_value": "web"
+            },
+            "base_instance_name": {
+              "constant_value": "web"
+            },
+            "region": {
+              "constant_value": "europe-west1"
+            },
+            "version": [
+              {
+                "instance_template": {
+                  "references": [
+                    "var.instance_template"
+                  ]
+                }
+              }
+            ],
+            "target_size": {
+              "constant_value": 3
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "google_compute_region_instance_group_manager.api",
+          "mode": "managed",
+          "type": "google_compute_region_instance_group_manager",
+          "name": "api",
+          "provider_config_key": "google",
+          "expressions": {
+            "name": {
+              "constant_value": "api"
+            },
+            "base_instance_name": {
+              "constant_value": "api"
+            },
+            "region": {
+              "constant_value": "europe-west1"
+            },
+            "version": [
+              {
+                "instance_template": {
+                  "references": [
+                    "var.instance_template"
+                  ]
+                }
+              }
+            ]
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "google_compute_region_autoscaler.api",
+          "mode": "managed",
+          "type": "google_compute_region_autoscaler",
+          "name": "api",
+          "provider_config_key": "google",
+          "expressions": {
+            "name": {
+              "constant_value": "api"
+            },
+            "region": {
+              "constant_value": "europe-west1"
+            },
+            "target": {
+              "references": [
+                "google_compute_region_instance_group_manager.api.id",
+                "google_compute_region_instance_group_manager.api"
+              ]
+            },
+            "autoscaling_policy": [
+              {
+                "min_replicas": {
+                  "constant_value": 2
+                },
+                "max_replicas": {
+                  "constant_value": 6
+                },
+                "cpu_utilization": [
+                  {
+                    "target": {
+                      "constant_value": 0.6
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "schema_version": 0
+        }
+      ],
+      "module_calls": {
+        "gke": {
+          "source": "./modules/gke",
+          "expressions": {
+            "location": {
+              "constant_value": "europe-west1"
+            }
+          },
+          "module": {
+            "resources": [
+              {
+                "address": "google_container_cluster.main",
+                "mode": "managed",
+                "type": "google_container_cluster",
+                "name": "main",
+                "provider_config_key": "google",
+                "expressions": {
+                  "name": {
+                    "constant_value": "main"
+                  },
+                  "initial_node_count": {
+                    "constant_value": 1
+                  },
+                  "remove_default_node_pool": {
+                    "constant_value": true
+                  },
+                  "location": {
+                    "references": [
+                      "var.location"
+                    ]
+                  }
+                },
+                "schema_version": 0
+              },
+              {
+                "address": "google_container_node_pool.general",
+                "mode": "managed",
+                "type": "google_container_node_pool",
+                "name": "general",
+                "provider_config_key": "google",
+                "expressions": {
+                  "name": {
+                    "constant_value": "general"
+                  },
+                  "cluster": {
+                    "references": [
+                      "google_container_cluster.main.name",
+                      "google_container_cluster.main"
+                    ]
+                  },
+                  "node_count": {
+                    "constant_value": 1
+                  }
+                },
+                "schema_version": 0
+              },
+              {
+                "address": "google_container_node_pool.burst",
+                "mode": "managed",
+                "type": "google_container_node_pool",
+                "name": "burst",
+                "provider_config_key": "google",
+                "expressions": {
+                  "name": {
+                    "constant_value": "burst"
+                  },
+                  "cluster": {
+                    "references": [
+                      "google_container_cluster.main.name",
+                      "google_container_cluster.main"
+                    ]
+                  },
+                  "autoscaling": [
+                    {
+                      "total_min_node_count": {
+                        "constant_value": 2
+                      },
+                      "total_max_node_count": {
+                        "constant_value": 12
+                      }
+                    }
+                  ]
+                },
+                "schema_version": 0
+              }
+            ],
+            "variables": {
+              "location": {}
+            }
+          }
+        }
+      }
+    }
+  }
+}
