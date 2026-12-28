@@ -1,0 +1,214 @@
+{
+  "schema_version": 1,
+  "tool": {
+    "name": "spofcheck",
+    "version": "test"
+  },
+  "summary": {
+    "resources_scanned": 20,
+    "providers": [
+      "google"
+    ],
+    "findings": {
+      "high": 4,
+      "medium": 6,
+      "low": 0
+    },
+    "skipped": 9,
+    "ignored": 0,
+    "score": {
+      "capacity": 50,
+      "change_safety": 80,
+      "data_protection": 59,
+      "overall": 60,
+      "redundancy": 57
+    }
+  },
+  "findings": [
+    {
+      "rule_id": "SPOF-GCP-001",
+      "severity": "high",
+      "category": "redundancy",
+      "provider": "google",
+      "resource": "google_sql_database_instance.orders",
+      "message": "Cloud SQL instance is zonal, with no standby in another zone. A zone outage takes the database down.",
+      "remediation": "Set availability_type = \"REGIONAL\" in the settings block",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/sql_database_instance#availability_type-1",
+        "https://cloud.google.com/sql/docs/postgres/high-availability"
+      ]
+    },
+    {
+      "rule_id": "SPOF-GCP-002",
+      "severity": "high",
+      "category": "data_protection",
+      "provider": "google",
+      "resource": "google_sql_database_instance.reporting",
+      "message": "Cloud SQL instance has automated backups turned off. There is nothing to restore from if the data is damaged or deleted.",
+      "remediation": "Add a backup_configuration block with enabled = true to the settings block",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/sql_database_instance#enabled-1",
+        "https://cloud.google.com/sql/docs/postgres/backup-recovery/backups"
+      ]
+    },
+    {
+      "rule_id": "SPOF-GCP-005",
+      "severity": "high",
+      "category": "redundancy",
+      "provider": "google",
+      "resource": "module.gke.google_container_cluster.main",
+      "message": "GKE cluster is multi-zonal: the nodes are spread over several zones, but the control plane is still in the single zone europe-west1-b. An outage of that zone makes the Kubernetes API unavailable.",
+      "remediation": "Set location to a region (for example europe-west1) instead of a zone; this replaces the cluster",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/container_cluster#location-1",
+        "https://cloud.google.com/kubernetes-engine/docs/concepts/regional-clusters"
+      ]
+    },
+    {
+      "rule_id": "SPOF-GCP-006",
+      "severity": "high",
+      "category": "redundancy",
+      "provider": "google",
+      "resource": "google_redis_instance.cache",
+      "message": "Redis instance is Basic tier: a single node with no replica. A node failure or a zone outage takes the cache down and loses its contents.",
+      "remediation": "Set tier = \"STANDARD_HA\"",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/redis_instance#tier-1",
+        "https://cloud.google.com/memorystore/docs/redis/high-availability-for-memorystore-for-redis"
+      ]
+    },
+    {
+      "rule_id": "SPOF-GCP-003",
+      "severity": "medium",
+      "category": "data_protection",
+      "provider": "google",
+      "resource": "google_sql_database_instance.orders",
+      "message": "Cloud SQL instance has backups but point-in-time recovery is off. A restore loses everything written since the last backup.",
+      "remediation": "Set point_in_time_recovery_enabled = true (PostgreSQL, SQL Server) or binary_log_enabled = true (MySQL) in the backup_configuration block",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/sql_database_instance#point_in_time_recovery_enabled-1",
+        "https://cloud.google.com/sql/docs/postgres/backup-recovery/pitr"
+      ]
+    },
+    {
+      "rule_id": "SPOF-GCP-004",
+      "severity": "medium",
+      "category": "change_safety",
+      "provider": "google",
+      "resource": "google_sql_database_instance.orders",
+      "message": "Cloud SQL instance has deletion_protection set to false. One terraform destroy or forced replacement deletes it.",
+      "remediation": "Set deletion_protection = true, or remove the line",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/sql_database_instance#deletion_protection-1",
+        "https://cloud.google.com/sql/docs/postgres/deletion-protection"
+      ]
+    },
+    {
+      "rule_id": "SPOF-GCP-007",
+      "severity": "medium",
+      "category": "data_protection",
+      "provider": "google",
+      "resource": "google_storage_bucket.uploads",
+      "message": "Bucket has soft delete disabled (retention_duration_seconds = 0) and object versioning off. A deleted or overwritten object cannot be restored.",
+      "remediation": "Add a versioning block with enabled = true, or remove retention_duration_seconds = 0 from soft_delete_policy",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/storage_bucket#versioning-1",
+        "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/storage_bucket#soft_delete_policy-1",
+        "https://cloud.google.com/storage/docs/soft-delete"
+      ]
+    },
+    {
+      "rule_id": "SPOF-GCP-008",
+      "severity": "medium",
+      "category": "capacity",
+      "provider": "google",
+      "resource": "google_compute_instance_group_manager.worker",
+      "message": "Managed instance group is zonal: every instance is in one zone. A zone outage removes all of them at once.",
+      "remediation": "Use google_compute_region_instance_group_manager instead of a zonal group, and keep the minimum size (target_size, autoscaler min_replicas, or node pool minimum across all zones) at two or more",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_region_instance_group_manager",
+        "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_region_autoscaler",
+        "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/container_node_pool",
+        "https://cloud.google.com/compute/docs/instance-groups/regional-migs"
+      ]
+    },
+    {
+      "rule_id": "SPOF-GCP-008",
+      "severity": "medium",
+      "category": "capacity",
+      "provider": "google",
+      "resource": "google_compute_region_instance_group_manager.web",
+      "message": "Regional managed instance group has a fixed size of 1 instance (target_size = 1) and no autoscaler. One instance failure leaves no capacity.",
+      "remediation": "Use google_compute_region_instance_group_manager instead of a zonal group, and keep the minimum size (target_size, autoscaler min_replicas, or node pool minimum across all zones) at two or more",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_region_instance_group_manager",
+        "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_region_autoscaler",
+        "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/container_node_pool",
+        "https://cloud.google.com/compute/docs/instance-groups/regional-migs"
+      ]
+    },
+    {
+      "rule_id": "SPOF-GCP-008",
+      "severity": "medium",
+      "category": "capacity",
+      "provider": "google",
+      "resource": "module.gke.google_container_node_pool.batch",
+      "message": "Node pool can be scaled in to 0 nodes in total (autoscaling.min_node_count = 0 per zone). When that node fails or is upgraded, its workloads have nowhere to run.",
+      "remediation": "Use google_compute_region_instance_group_manager instead of a zonal group, and keep the minimum size (target_size, autoscaler min_replicas, or node pool minimum across all zones) at two or more",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_region_instance_group_manager",
+        "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_region_autoscaler",
+        "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/container_node_pool",
+        "https://cloud.google.com/compute/docs/instance-groups/regional-migs"
+      ]
+    }
+  ],
+  "skipped": [
+    {
+      "rule_id": "SPOF-GCP-001",
+      "resource": "google_sql_database_instance.orders_replica",
+      "reason": "read replica of orders"
+    },
+    {
+      "rule_id": "SPOF-GCP-001",
+      "resource": "google_sql_database_instance.scratch",
+      "reason": "settings.availability_type is unknown until apply"
+    },
+    {
+      "rule_id": "SPOF-GCP-002",
+      "resource": "google_sql_database_instance.orders_replica",
+      "reason": "read replica of orders"
+    },
+    {
+      "rule_id": "SPOF-GCP-002",
+      "resource": "google_sql_database_instance.scratch",
+      "reason": "settings.backup_configuration.enabled is unknown until apply"
+    },
+    {
+      "rule_id": "SPOF-GCP-003",
+      "resource": "google_sql_database_instance.orders_replica",
+      "reason": "read replica of orders"
+    },
+    {
+      "rule_id": "SPOF-GCP-003",
+      "resource": "google_sql_database_instance.reporting",
+      "reason": "automated backups are not enabled, see SPOF-GCP-002"
+    },
+    {
+      "rule_id": "SPOF-GCP-003",
+      "resource": "google_sql_database_instance.scratch",
+      "reason": "settings.backup_configuration.enabled is unknown until apply"
+    },
+    {
+      "rule_id": "SPOF-GCP-007",
+      "resource": "google_storage_bucket.logs",
+      "reason": "soft_delete_policy is unknown until apply"
+    },
+    {
+      "rule_id": "SPOF-GCP-008",
+      "resource": "google_compute_region_instance_group_manager.batch",
+      "reason": "target_size is unknown until apply"
+    }
+  ],
+  "ignored": []
+}

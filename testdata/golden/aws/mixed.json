@@ -1,0 +1,164 @@
+{
+  "schema_version": 1,
+  "tool": {
+    "name": "spofcheck",
+    "version": "test"
+  },
+  "summary": {
+    "resources_scanned": 22,
+    "providers": [
+      "aws"
+    ],
+    "findings": {
+      "high": 5,
+      "medium": 3,
+      "low": 0
+    },
+    "skipped": 4,
+    "ignored": 0,
+    "score": {
+      "capacity": 50,
+      "change_safety": 75,
+      "data_protection": 56,
+      "overall": 44,
+      "redundancy": 20
+    }
+  },
+  "findings": [
+    {
+      "rule_id": "SPOF-AWS-001",
+      "severity": "high",
+      "category": "redundancy",
+      "provider": "aws",
+      "resource": "aws_db_instance.orders",
+      "message": "RDS instance is not Multi-AZ. An availability zone outage takes the database down.",
+      "remediation": "Set multi_az = true",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/db_instance#multi_az-1",
+        "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html"
+      ]
+    },
+    {
+      "rule_id": "SPOF-AWS-002",
+      "severity": "high",
+      "category": "data_protection",
+      "provider": "aws",
+      "resource": "aws_db_instance.orders",
+      "message": "RDS instance has no automated backups (backup_retention_period = 0). Data cannot be restored to an earlier point in time.",
+      "remediation": "Set backup_retention_period to 7 or more",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/db_instance#backup_retention_period-1",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/rds_cluster#backup_retention_period-1",
+        "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.html"
+      ]
+    },
+    {
+      "rule_id": "SPOF-AWS-004",
+      "severity": "high",
+      "category": "redundancy",
+      "provider": "aws",
+      "resource": "module.database.aws_rds_cluster.this",
+      "message": "Aurora cluster has one instance (module.database.aws_rds_cluster_instance.this[0]). If it fails, there is no reader to promote and the database is down until a replacement starts.",
+      "remediation": "Add a second aws_rds_cluster_instance for the cluster, in another availability zone",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/rds_cluster",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/rds_cluster_instance#cluster_identifier-1",
+        "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html"
+      ]
+    },
+    {
+      "rule_id": "SPOF-AWS-005",
+      "severity": "high",
+      "category": "redundancy",
+      "provider": "aws",
+      "resource": "aws_elasticache_replication_group.sessions",
+      "message": "ElastiCache replication group: Multi-AZ is off. Primary and replicas can share one availability zone and fail together.",
+      "remediation": "Set automatic_failover_enabled = true and multi_az_enabled = true, with at least two cache clusters",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/elasticache_replication_group#automatic_failover_enabled-1",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/elasticache_replication_group#multi_az_enabled-1",
+        "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/AutoFailover.html"
+      ]
+    },
+    {
+      "rule_id": "SPOF-AWS-006",
+      "severity": "high",
+      "category": "redundancy",
+      "provider": "aws",
+      "resource": "aws_nat_gateway.main",
+      "message": "One NAT gateway serves private subnets in three availability zones (eu-west-1a, eu-west-1b and eu-west-1c). If eu-west-1a fails, workloads in the other two zones lose outbound access.",
+      "remediation": "Create one NAT gateway per availability zone and route each private subnet through the gateway in its own zone, or set availability_mode = \"regional\"",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/nat_gateway#availability_mode-1",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route#nat_gateway_id-1",
+        "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html"
+      ]
+    },
+    {
+      "rule_id": "SPOF-AWS-003",
+      "severity": "medium",
+      "category": "change_safety",
+      "provider": "aws",
+      "resource": "aws_db_instance.orders",
+      "message": "RDS instance: deletion protection is off and the final snapshot is skipped. A destroy or a forced replacement deletes the database and leaves no snapshot.",
+      "remediation": "Set deletion_protection = true and skip_final_snapshot = false with a final_snapshot_identifier",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/db_instance#deletion_protection-1",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/rds_cluster#deletion_protection-1",
+        "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_DeleteInstance.html"
+      ]
+    },
+    {
+      "rule_id": "SPOF-AWS-007",
+      "severity": "medium",
+      "category": "data_protection",
+      "provider": "aws",
+      "resource": "aws_dynamodb_table.events",
+      "message": "DynamoDB table has point-in-time recovery turned off. Items overwritten or deleted by mistake cannot be restored.",
+      "remediation": "Add a point_in_time_recovery block with enabled = true",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/dynamodb_table#point_in_time_recovery-1",
+        "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Point-in-time-recovery.html"
+      ]
+    },
+    {
+      "rule_id": "SPOF-AWS-008",
+      "severity": "medium",
+      "category": "capacity",
+      "provider": "aws",
+      "resource": "aws_autoscaling_group.web",
+      "message": "Auto Scaling group can run with fewer than two instances (min_size = 1). One failure takes the workload down until a replacement starts.",
+      "remediation": "Set the minimum (min_size, scaling_config.min_size, desired_count or the autoscaling target's min_capacity) to 2 or more",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/autoscaling_group#min_size-1",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/eks_node_group#min_size-1",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecs_service#desired_count-1",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/appautoscaling_target#min_capacity-1",
+        "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_fault_isolation_multiaz_region_system.html"
+      ]
+    }
+  ],
+  "skipped": [
+    {
+      "rule_id": "SPOF-AWS-001",
+      "resource": "aws_db_instance.orders_replica",
+      "reason": "read replica; the rule checks primary instances"
+    },
+    {
+      "rule_id": "SPOF-AWS-002",
+      "resource": "aws_db_instance.orders_replica",
+      "reason": "read replica; backups are checked on the source instance"
+    },
+    {
+      "rule_id": "SPOF-AWS-007",
+      "resource": "aws_dynamodb_table.locks",
+      "reason": "point_in_time_recovery is unknown until apply"
+    },
+    {
+      "rule_id": "SPOF-AWS-008",
+      "resource": "aws_autoscaling_group.workers",
+      "reason": "min_size is unknown until apply"
+    }
+  ],
+  "ignored": []
+}

@@ -1,0 +1,11 @@
+spofcheck test · 11 resources · google
+
+No findings.
+
+Resilience score: 100/100
+  Redundancy       100  Data protection  100
+  Change safety    100  Capacity         100
+
+0 findings (0 high, 0 medium, 0 low)
+
+Need a deeper review? Cloudtech Engineering runs resilience reviews: https://cloudtech.engineering/spofcheck/
