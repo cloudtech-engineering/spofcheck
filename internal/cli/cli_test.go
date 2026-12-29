@@ -102,8 +102,8 @@ func TestMixedFixturesTriggerEveryRule(t *testing.T) {
 		}
 	}
 	all := rules.All()
-	if len(all) != 30 {
-		t.Errorf("%d rules registered, want 30", len(all))
+	if len(all) != 31 {
+		t.Errorf("%d rules registered, want 31", len(all))
 	}
 	for _, r := range all {
 		if !failed[r.Meta().ID] {

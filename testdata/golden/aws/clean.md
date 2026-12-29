@@ -1,10 +1,10 @@
 ## spofcheck report
 
-spofcheck test · 24 resources · aws
+spofcheck test · 25 resources · aws
 
 **0 findings (0 high, 0 medium, 0 low)**
 
-Checked 10 of 24 resources. The other 14 are of a type no rule covers; `spofcheck inventory` lists them.
+Checked 11 of 25 resources. The other 14 are of a type no rule covers; `spofcheck inventory` lists them.
 
 No findings.
 
@@ -21,6 +21,7 @@ No findings.
 | SPOF-AWS-007 | DynamoDB table has no point-in-time recovery | 1 | 0 | 0 |
 | SPOF-AWS-008 | Compute group can run with fewer than two instances | 3 | 0 | 0 |
 | SPOF-AWS-009 | S3 bucket has no versioning | 1 | 0 | 0 |
+| SPOF-AWS-010 | Interface VPC endpoint is in a single availability zone | 1 | 0 | 0 |
 
 ### Resilience score
 

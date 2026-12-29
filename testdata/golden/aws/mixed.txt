@@ -1,5 +1,5 @@
-spofcheck test · 23 resources · aws
-Checked 12 of 23 resources. The other 11 are of a type no rule covers; `spofcheck inventory`
+spofcheck test · 24 resources · aws
+Checked 13 of 24 resources. The other 11 are of a type no rule covers; `spofcheck inventory`
 lists them.
 
 HIGH    SPOF-AWS-001  aws_db_instance.orders
@@ -51,6 +51,12 @@ MEDIUM  SPOF-AWS-009  aws_s3_bucket.uploads
         Fix: add an aws_s3_bucket_versioning resource for the bucket with status = "Enabled". If the
              contents can be recreated, record that under ignore in .spofcheck.yaml
 
+MEDIUM  SPOF-AWS-010  aws_vpc_endpoint.ecr
+        Interface endpoint for com.amazonaws.eu-west-1.ecr.api has network interfaces in one
+        availability zone only (eu-west-1a). If that zone fails, nothing in the VPC can reach the
+        service through the endpoint.
+        Fix: list subnets in two or more availability zones in subnet_ids
+
 Skipped (could not be decided from this file):
   SPOF-AWS-001  aws_db_instance.orders_replica
         read replica; the rule checks primary instances
@@ -72,11 +78,12 @@ What was checked:
   SPOF-AWS-007        0       1        1  DynamoDB table has no point-in-time recovery
   SPOF-AWS-008        1       1        1  Compute group can run with fewer than two instances
   SPOF-AWS-009        0       1        0  S3 bucket has no versioning
+  SPOF-AWS-010        0       1        0  Interface VPC endpoint is in a single availability zone
 
-Resilience score: 42/100
-  Redundancy       20   Data protection  48
+Resilience score: 40/100
+  Redundancy       18   Data protection  48
   Change safety    75   Capacity         50
 
-9 findings (5 high, 4 medium, 0 low) · 4 checks skipped
+10 findings (5 high, 5 medium, 0 low) · 4 checks skipped
 
 Need a deeper review? Cloudtech Engineering runs resilience reviews: https://cloudtech.engineering/spofcheck/

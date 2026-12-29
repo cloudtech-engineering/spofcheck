@@ -56,8 +56,8 @@ func awsRuleIDs(t *testing.T) []string {
 			ids = append(ids, rule.Meta().ID)
 		}
 	}
-	if len(ids) != 9 {
-		t.Fatalf("%d AWS rules registered, want 9: %v", len(ids), ids)
+	if len(ids) != 10 {
+		t.Fatalf("%d AWS rules registered, want 10: %v", len(ids), ids)
 	}
 	return ids
 }
@@ -93,6 +93,7 @@ func TestFixtureMixed(t *testing.T) {
 		"SPOF-AWS-007 aws_dynamodb_table.events",
 		"SPOF-AWS-008 aws_autoscaling_group.web",
 		"SPOF-AWS-009 aws_s3_bucket.uploads",
+		"SPOF-AWS-010 aws_vpc_endpoint.ecr",
 	}
 	if got := outcomes(results, rules.Fail); strings.Join(got, "\n") != strings.Join(wantFails, "\n") {
 		t.Errorf("fails:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(wantFails, "\n"))

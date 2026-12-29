@@ -206,7 +206,7 @@ Rules are grouped in four categories. Each cloud gets equivalent coverage where 
 | **Change safety** | Can a mistake delete it? | No deletion protection, no final snapshot, no purge protection |
 | **Capacity** | Does it survive the loss of one node? | Scaling groups and node pools with a minimum of one |
 
-The MVP ships with eight rules per cloud, plus rules added after the first scans of real projects: one more for AWS, four more for Google Cloud and one for Kubernetes workloads managed with the Terraform `kubernetes` provider. Run `spofcheck rules` for the current list or see [docs/MVP_SPEC.md](docs/MVP_SPEC.md).
+The MVP ships with eight rules per cloud, plus rules added after the first scans of real projects: two more for AWS, four more for Google Cloud and one for Kubernetes workloads managed with the Terraform `kubernetes` provider. Run `spofcheck rules` for the current list or see [docs/MVP_SPEC.md](docs/MVP_SPEC.md).
 
 ### What it does not check
 

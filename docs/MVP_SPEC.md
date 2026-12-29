@@ -42,6 +42,7 @@ The first scan of real AWS states (2026-12-29) judged 2 of 240 resources: the ac
 | ID | Sev | Cat | Resource | Fails when | X |
 |---|---|---|---|---|---|
 | SPOF-AWS-009 | Medium | D | `aws_s3_bucket` | No `aws_s3_bucket_versioning` for the bucket (by reference, by bucket ID or by bucket name) has `versioning_configuration.status = "Enabled"`, `object_lock_enabled` is not true, and the bucket's own `versioning.enabled` is not true. That attribute is the deprecated inline block in a plan and the bucket's real setting in a state, so a bucket versioned from another project passes in a state. On a new bucket it is computed: when it is unknown and not written in the configuration, the S3 default (unversioned) applies. Skip when the bucket of an `aws_s3_bucket_versioning` cannot be resolved. | X |
+| SPOF-AWS-010 | Medium | R | `aws_vpc_endpoint` | `vpc_endpoint_type` is `Interface` and the subnets of the endpoint (`subnet_ids`, plus `aws_vpc_endpoint_subnet_association`) are all in one availability zone. Other endpoint types pass; the default type is `Gateway`, which has no network interface. Two known zones pass whatever else is unknown. Otherwise skip when a subnet is not in the plan or state, when its zone is unknown, or when an association cannot be resolved. | X |
 
 ### Azure (`azurerm`)
 
@@ -97,6 +98,7 @@ Added on 2026-12-29 at the maintainer's request. The same estate managed 28 Depl
 | Database or secret can be deleted by mistake | 003 | 007 | 004 |
 | Cache without failover | 005 | planned | 006 |
 | Compute confined to one zone | 006 | 001, 002 | 005 |
+| Private access to a cloud service confined to one zone | 010 | none | none |
 | Object or table data without recovery | 007, 009 | 005, 006 | 007 |
 | Capacity of one | 008 | 008 | 008 |
 

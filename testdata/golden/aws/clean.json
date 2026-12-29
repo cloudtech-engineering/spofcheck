@@ -5,7 +5,7 @@
     "version": "test"
   },
   "summary": {
-    "resources_scanned": 24,
+    "resources_scanned": 25,
     "providers": [
       "aws"
     ],

@@ -196,6 +196,14 @@
           "values": {"name": "web", "min_size": 1, "max_size": 4}
         },
         {
+          "address": "aws_vpc_endpoint.ecr",
+          "mode": "managed",
+          "type": "aws_vpc_endpoint",
+          "name": "ecr",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {"vpc_endpoint_type": "Interface", "service_name": "com.amazonaws.eu-west-1.ecr.api", "private_dns_enabled": true}
+        },
+        {
           "address": "aws_s3_bucket.uploads",
           "mode": "managed",
           "type": "aws_s3_bucket",
@@ -597,6 +605,21 @@
       }
     },
     {
+      "address": "aws_vpc_endpoint.ecr",
+      "mode": "managed",
+      "type": "aws_vpc_endpoint",
+      "name": "ecr",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {"vpc_endpoint_type": "Interface", "service_name": "com.amazonaws.eu-west-1.ecr.api", "private_dns_enabled": true},
+        "after_unknown": {"id": true, "arn": true, "subnet_ids": true, "vpc_id": true},
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
       "address": "aws_s3_bucket.uploads",
       "mode": "managed",
       "type": "aws_s3_bucket",
@@ -870,6 +893,20 @@
             "min_size": {"constant_value": 1},
             "max_size": {"constant_value": 4},
             "vpc_zone_identifier": {"references": ["aws_subnet.private"]}
+          }
+        },
+        {
+          "address": "aws_vpc_endpoint.ecr",
+          "mode": "managed",
+          "type": "aws_vpc_endpoint",
+          "name": "ecr",
+          "provider_config_key": "aws",
+          "expressions": {
+            "vpc_endpoint_type": {"constant_value": "Interface"},
+            "service_name": {"constant_value": "com.amazonaws.eu-west-1.ecr.api"},
+            "private_dns_enabled": {"constant_value": true},
+            "vpc_id": {"references": ["aws_vpc.main.id", "aws_vpc.main"]},
+            "subnet_ids": {"references": ["aws_subnet.private[0].id", "aws_subnet.private[0]", "aws_subnet.private"]}
           }
         },
         {

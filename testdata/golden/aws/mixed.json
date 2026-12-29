@@ -5,13 +5,13 @@
     "version": "test"
   },
   "summary": {
-    "resources_scanned": 23,
+    "resources_scanned": 24,
     "providers": [
       "aws"
     ],
     "findings": {
       "high": 5,
-      "medium": 4,
+      "medium": 5,
       "low": 0
     },
     "skipped": 4,
@@ -20,8 +20,8 @@
       "capacity": 50,
       "change_safety": 75,
       "data_protection": 48,
-      "overall": 42,
-      "redundancy": 20
+      "overall": 40,
+      "redundancy": 18
     }
   },
   "findings": [
@@ -149,6 +149,19 @@
         "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_versioning",
         "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket#versioning-1",
         "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html"
+      ]
+    },
+    {
+      "rule_id": "SPOF-AWS-010",
+      "severity": "medium",
+      "category": "redundancy",
+      "provider": "aws",
+      "resource": "aws_vpc_endpoint.ecr",
+      "message": "Interface endpoint for com.amazonaws.eu-west-1.ecr.api has network interfaces in one availability zone only (eu-west-1a). If that zone fails, nothing in the VPC can reach the service through the endpoint.",
+      "remediation": "List subnets in two or more availability zones in subnet_ids",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_endpoint#subnet_ids-1",
+        "https://docs.aws.amazon.com/vpc/latest/privatelink/interface-endpoints.html"
       ]
     }
   ],

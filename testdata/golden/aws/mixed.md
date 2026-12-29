@@ -1,10 +1,10 @@
 ## spofcheck report
 
-spofcheck test · 23 resources · aws
+spofcheck test · 24 resources · aws
 
-**9 findings (5 high, 4 medium, 0 low) · 4 checks skipped**
+**10 findings (5 high, 5 medium, 0 low) · 4 checks skipped**
 
-Checked 12 of 23 resources. The other 11 are of a type no rule covers; `spofcheck inventory` lists them.
+Checked 13 of 24 resources. The other 11 are of a type no rule covers; `spofcheck inventory` lists them.
 
 | Severity | Rule | Resource | What is wrong | Fix |
 |---|---|---|---|---|
@@ -17,6 +17,7 @@ Checked 12 of 23 resources. The other 11 are of a type no rule covers; `spofchec
 | MEDIUM | SPOF-AWS-007 | `aws_dynamodb_table.events` | DynamoDB table has point-in-time recovery turned off. Items overwritten or deleted by mistake cannot be restored. | Add a point_in_time_recovery block with enabled = true |
 | MEDIUM | SPOF-AWS-008 | `aws_autoscaling_group.web` | Auto Scaling group can run with fewer than two instances (min_size = 1). One failure takes the workload down until a replacement starts. | Set the minimum (min_size, scaling_config.min_size, desired_count or the autoscaling target's min_capacity) to 2 or more |
 | MEDIUM | SPOF-AWS-009 | `aws_s3_bucket.uploads` | Bucket has no versioning: it is not enabled on the bucket and no aws_s3_bucket_versioning in this Terraform project turns it on. A deleted or overwritten object cannot be restored. | Add an aws_s3_bucket_versioning resource for the bucket with status = "Enabled". If the contents can be recreated, record that under ignore in .spofcheck.yaml |
+| MEDIUM | SPOF-AWS-010 | `aws_vpc_endpoint.ecr` | Interface endpoint for com.amazonaws.eu-west-1.ecr.api has network interfaces in one availability zone only (eu-west-1a). If that zone fails, nothing in the VPC can reach the service through the endpoint. | List subnets in two or more availability zones in subnet_ids |
 
 ### What was checked
 
@@ -31,12 +32,13 @@ Checked 12 of 23 resources. The other 11 are of a type no rule covers; `spofchec
 | SPOF-AWS-007 | DynamoDB table has no point-in-time recovery | 0 | 1 | 1 |
 | SPOF-AWS-008 | Compute group can run with fewer than two instances | 1 | 1 | 1 |
 | SPOF-AWS-009 | S3 bucket has no versioning | 0 | 1 | 0 |
+| SPOF-AWS-010 | Interface VPC endpoint is in a single availability zone | 0 | 1 | 0 |
 
 ### Resilience score
 
 | Overall | Redundancy | Data protection | Change safety | Capacity |
 |---|---|---|---|---|
-| **42/100** | 20 | 48 | 75 | 50 |
+| **40/100** | 18 | 48 | 75 | 50 |
 
 ### Skipped
 
