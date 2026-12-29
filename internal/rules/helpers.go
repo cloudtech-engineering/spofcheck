@@ -115,15 +115,33 @@ func get(r Resource, path string, deep bool) (value any, known, present bool) {
 // GetBool reads a boolean attribute.
 func GetBool(r Resource, path string) (value, known, present bool) {
 	v, known, present := get(r, path, false)
-	b, isBool := v.(bool)
-	return b, known, present && isBool
+	switch b := v.(type) {
+	case bool:
+		return b, known, present
+	case string:
+		// Terraform converts "true" and "false", and code input has no
+		// provider schema to do it.
+		if b == "true" || b == "false" {
+			return b == "true", known, present
+		}
+	}
+	return false, known, false
 }
 
 // GetString reads a string attribute.
 func GetString(r Resource, path string) (value string, known, present bool) {
 	v, known, present := get(r, path, false)
-	s, isStr := v.(string)
-	return s, known, present && isStr
+	switch s := v.(type) {
+	case string:
+		return s, known, present
+	case float64:
+		// A number where the provider expects a string (replicas = 1):
+		// Terraform converts it, and code input has no schema to do it.
+		return strconv.FormatFloat(s, 'f', -1, 64), known, present
+	case bool:
+		return strconv.FormatBool(s), known, present
+	}
+	return "", known, false
 }
 
 // GetInt reads a whole-number attribute. Numbers given as strings ("2") are

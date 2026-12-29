@@ -7,13 +7,13 @@ Ideas that are out of scope for the MVP. Nothing here is a promise.
 Gaps in the equivalence table of `docs/MVP_SPEC.md`:
 
 - **Azure:** Redis cache without failover (the "cache without failover" row has no Azure rule yet).
-- **AWS:** S3 buckets without versioning; EFS file systems using One Zone storage.
+- **AWS:** EFS file systems using One Zone storage.
 
 Other ideas:
 
 - **AWS:** load balancers in a single subnet; Auto Scaling groups confined to one availability zone; EBS volumes without snapshots.
 - **Azure:** SQL databases without zone redundancy; resources without a management lock.
-- **Google Cloud:** GKE clusters without a maintenance window; Compute disks without a snapshot schedule.
+- **Google Cloud:** GKE clusters without a maintenance window.
 
 ## Known limits of the MVP rules
 
@@ -25,6 +25,7 @@ Other ideas:
 ## Features
 
 - SARIF output for code scanning dashboards.
-- Reading `.tf` files directly.
+- Code scans: follow module outputs; read `*.tf.json` and override files; take `-var-file` on the command line; resolve `x[count.index]` to the matching instance; say in a finding when it rests on the default of a variable.
+- A JSON field that says which input a report was made from, and one for dev and test findings (both are schema changes).
 - A Homebrew tap and a container image.
 - Custom rules.

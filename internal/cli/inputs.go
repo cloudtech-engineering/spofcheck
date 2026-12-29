@@ -12,7 +12,128 @@ import (
 
 	"github.com/cloudtech-engineering/spofcheck/internal/engine"
 	"github.com/cloudtech-engineering/spofcheck/internal/plan"
+	"github.com/cloudtech-engineering/spofcheck/internal/tfcode"
 )
+
+// The values of --input.
+const (
+	inputAuto  = "auto"
+	inputCode  = "code"
+	inputState = "state"
+)
+
+// rootMarkers are files and folders Terraform leaves in a directory it has
+// been run in.
+var rootMarkers = []string{".terraform.lock.hcl", ".terraform", "terraform.tfstate"}
+
+// loadCode finds the Terraform projects (root modules) under the given
+// directories and reads their *.tf files. Each project is one stack.
+//
+// A directory with *.tf files is a project when no other directory calls it
+// as a module and it looks like a place Terraform is run in: it configures a
+// provider or a backend, or Terraform has left its files there, or it was
+// named on the command line. A reusable module on its own says little: its
+// values come from whoever calls it.
+func loadCode(args []string, stderr io.Writer) (single *plan.Plan, multi []engine.Input, err error) {
+	type dirInfo struct {
+		path, rel string
+		named     bool
+		info      tfcode.Info
+	}
+	var dirs []dirInfo
+	called := map[string]bool{}
+	for _, arg := range args {
+		prefix := ""
+		if len(args) > 1 {
+			prefix = filepath.Clean(arg)
+		}
+		walkErr := filepath.WalkDir(arg, func(path string, d fs.DirEntry, err error) error {
+			if err != nil {
+				fmt.Fprintf(stderr, "spofcheck: skipped %s: %v\n", path, err)
+				if d != nil && d.IsDir() {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			if !d.IsDir() {
+				return nil
+			}
+			if skipDirs[d.Name()] && path != arg {
+				return filepath.SkipDir
+			}
+			info, inspectErr := tfcode.Inspect(path)
+			switch {
+			case errors.Is(inspectErr, tfcode.ErrNoCode):
+				return nil
+			case inspectErr != nil:
+				fmt.Fprintf(stderr, "spofcheck: skipped %s: %s\n", path, firstLine(inspectErr.Error()))
+				return nil
+			}
+			for _, c := range info.Calls {
+				called[filepath.Clean(c)] = true
+			}
+			rel, relErr := filepath.Rel(arg, path)
+			if relErr != nil {
+				rel = path
+			}
+			dirs = append(dirs, dirInfo{path: filepath.Clean(path), rel: filepath.Join(prefix, rel), named: path == arg, info: info})
+			return nil
+		})
+		if walkErr != nil {
+			return nil, nil, fmt.Errorf("cannot read %s: %w", arg, walkErr)
+		}
+	}
+
+	var roots, uncalled []dirInfo
+	for _, d := range dirs {
+		if called[d.path] {
+			continue
+		}
+		uncalled = append(uncalled, d)
+		marked := d.named || d.info.Configured
+		for _, m := range rootMarkers {
+			if _, statErr := os.Stat(filepath.Join(d.path, m)); statErr == nil {
+				marked = true
+			}
+		}
+		if marked {
+			roots = append(roots, d)
+		}
+	}
+	if len(roots) == 0 {
+		roots = uncalled
+	}
+
+	for _, d := range roots {
+		p, loadErr := tfcode.Load(d.path)
+		if loadErr != nil {
+			fmt.Fprintf(stderr, "spofcheck: skipped %s: %s\n", d.path, firstLine(loadErr.Error()))
+			continue
+		}
+		name := filepath.ToSlash(d.rel)
+		if name == "." {
+			if abs, absErr := filepath.Abs(d.path); absErr == nil {
+				name = filepath.Base(abs)
+			}
+		}
+		multi = append(multi, engine.Input{Stack: name, Plan: p})
+	}
+	if len(multi) == 1 && len(roots) == 1 && roots[0].named {
+		return multi[0].Plan, nil, nil
+	}
+	sort.SliceStable(multi, func(i, j int) bool { return multi[i].Stack < multi[j].Stack })
+	return nil, multi, nil
+}
+
+// allDirs reports whether every path is a directory.
+func allDirs(args []string) bool {
+	for _, a := range args {
+		if st, err := os.Stat(a); err != nil || !st.IsDir() {
+			return false
+		}
+	}
+	return true
+}
 
 // skipDirs are never descended into. .terraform holds provider binaries and
 // a terraform.tfstate that is a pointer to the backend, not a state.
@@ -51,13 +172,26 @@ func stackName(rel string, full bool) string {
 
 // loadInputs resolves the paths given to `scan`.
 //
+// Directories are read as Terraform code when they hold *.tf files, unless
+// mode says otherwise: inputCode insists on code, inputState looks for plan
+// and state files only, as described below.
+//
 // One file (or "-") is a single scan, exactly as before. Anything else, a
 // directory or several paths, is a multi-file scan: directories are searched
 // for *.tfstate and *.json files, and each file found becomes one stack.
 // Inside a directory, JSON files that are not Terraform plans or states are
 // passed over in silence; state files that cannot be read are reported on
 // stderr and do not stop the scan.
-func loadInputs(args []string, stderr io.Writer) (single *plan.Plan, multi []engine.Input, err error) {
+func loadInputs(args []string, mode string, stderr io.Writer) (single *plan.Plan, multi []engine.Input, err error) {
+	if mode != inputState && allDirs(args) {
+		single, multi, err = loadCode(args, stderr)
+		if err != nil || single != nil || len(multi) > 0 {
+			return single, multi, err
+		}
+	}
+	if mode == inputCode {
+		return nil, nil, fmt.Errorf("no Terraform code found in %s: spofcheck looks for directories with *.tf files", strings.Join(args, ", "))
+	}
 	if len(args) == 1 {
 		if args[0] == "-" {
 			p, err := plan.LoadFile("-")
@@ -140,8 +274,8 @@ func loadInputs(args []string, stderr io.Writer) (single *plan.Plan, multi []eng
 		}
 	}
 	if len(ok) == 0 {
-		return nil, nil, fmt.Errorf("no Terraform plan or state files found in %s: "+
-			"spofcheck looks for *.tfstate files and for *.json files written by `terraform show -json`", strings.Join(args, ", "))
+		return nil, nil, fmt.Errorf("nothing to scan in %s: "+
+			"spofcheck looks for Terraform code (*.tf), for *.tfstate files and for *.json files written by `terraform show -json`", strings.Join(args, ", "))
 	}
 
 	// Two files in one directory would get the same name: keep the file

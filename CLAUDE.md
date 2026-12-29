@@ -4,7 +4,7 @@ Guidance for Claude Code working in this repository.
 
 ## What this project is
 
-`spofcheck` is an open-source CLI that reads a Terraform or OpenTofu plan (JSON) and reports **reliability** risks across AWS, Azure and GCP. It is built and maintained by Cloudtech Engineering, a small DevOps/SRE consultancy.
+`spofcheck` is an open-source CLI that reads Terraform or OpenTofu code (`*.tf`), a plan (JSON) or a state, and reports **reliability** risks across AWS, Azure and GCP. It is built and maintained by Cloudtech Engineering, a small DevOps/SRE consultancy.
 
 Read `README.md` for the user-facing promise and `docs/MVP_SPEC.md` for the rule catalogue and acceptance criteria. Those two files are the specification. If code and spec disagree, stop and ask which one is right.
 
@@ -25,6 +25,7 @@ These protect the one thing the product sells, which is trust.
 - **Go 1.23+**, single static binary, `CGO_ENABLED=0`.
 - **CLI:** `github.com/spf13/cobra`.
 - **Plan parsing:** `github.com/hashicorp/terraform-json` (official types for `terraform show -json` output).
+- **Code parsing:** `github.com/hashicorp/hcl/v2` with `github.com/zclconf/go-cty` (the parser and value types Terraform itself uses).
 - **Config:** `gopkg.in/yaml.v3`.
 - **Tests:** standard library `testing` plus `github.com/google/go-cmp` for diffs.
 
@@ -52,6 +53,7 @@ cmd/spofcheck/          main.go only; calls internal/cli
 internal/
   cli/                  The cobra commands, input discovery, end-to-end and golden tests
   plan/                 Load and normalise plan/state JSON into []Resource
+  tfcode/               Read *.tf files into the same []Resource, as far as the files decide
   rules/                Rule interface, registry, shared helpers
     aws/                One file per rule: spof_aws_001.go + _test.go
     azure/
@@ -64,6 +66,7 @@ internal/
 testdata/
   plans/{aws,azure,gcp}/  Plan JSON fixtures
   estate/                 A tree of native terraform.tfstate files, for directory scans
+  code/                   Terraform projects as *.tf files, for code scans
   golden/                 Expected report output per fixture and format
 docs/
   MVP_SPEC.md           Rule catalogue, implementation notes and acceptance criteria
@@ -77,15 +80,16 @@ Everything under `internal/`. There is no public Go API in the MVP.
 
 ### Input
 
-Two shapes of `terraform show -json` output must be accepted and auto-detected:
+These inputs must be accepted and auto-detected:
 
 - **Plan:** resources live under `planned_values.root_module`, recursively through `child_modules`. Unknown values are described in `resource_changes[].change.after_unknown`. References between resources are in `configuration`.
 - **State:** resources live under `values.root_module`. Nothing is unknown.
 - **Native state:** a `terraform.tfstate` file (format version 4) is accepted as it is. Resources are under `resources[].instances[].attributes`. Nothing is unknown, and there is no configuration, so links between resources are followed by matching IDs.
+- **Code:** a directory of `*.tf` files, read by `internal/tfcode` without running Terraform. Values the files do not fix are unknown, an undecided `count` or `for_each` sets `CountUnknown`, and modules that cannot be read are listed in `Plan.Opaque`. See "Input: Terraform code" in `docs/MVP_SPEC.md`. This is what `scan <directory>` reads when the directory holds code.
 
 `scan` also takes a directory or several paths and reports each file found as a "stack". See "Input: native state files and many projects at once" in `docs/MVP_SPEC.md`.
 
-`internal/plan` flattens both into:
+`internal/plan` and `internal/tfcode` flatten all of them into:
 
 ```go
 type Resource struct {
@@ -99,6 +103,8 @@ type Resource struct {
 ```
 
 Skip resources whose planned action is `delete`. Skip data sources.
+
+A rule must work on all three inputs without knowing which one it has. For code input the engine turns a failure into a skip when the rule's lookups in `Index` touched something the code does not decide (see `Index.Watch`), so a cross-resource rule needs no special case. Do not add one.
 
 ### Rules
 
@@ -209,7 +215,6 @@ Severity guide:
 
 Do not start work listed here without being asked.
 
-- Reading `.tf` files directly (HCL parsing). Plan JSON only.
 - CloudFormation, Bicep, Pulumi, Kubernetes manifests and Helm charts. (Resources of the Terraform `kubernetes` provider are in scope.)
 - Live account scanning.
 - SARIF output, HTML reports, a web UI.

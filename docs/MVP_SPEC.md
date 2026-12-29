@@ -152,6 +152,25 @@ Added on 2026-12-28, after the first look at a real repository with about a hund
 - In `.spofcheck.yaml`, an ignore entry may carry a `stack` pattern.
 - JSON output, additive, `schema_version` stays 1: findings, skipped and ignored entries gain `"stack"`, and a top-level `"stacks"` array lists each stack with `name`, `resources_scanned`, `findings`, `skipped`, `ignored` and `score`. Both are absent for a single-file scan.
 
+### Input: Terraform code
+
+Added on 2026-12-29 at the maintainer's request, after the scans of a real estate showed what the state level costs a first-time user: credentials for every backend, a hundred state pulls, secrets on disk. A scan of the code needs none of that, and is now what `spofcheck scan <directory>` does. The plan and the state remain the levels that decide what code leaves open.
+
+`internal/tfcode` reads `*.tf` files with `github.com/hashicorp/hcl/v2` and produces the same list of resources as a plan. The rules are not changed and do not know which input they run on.
+
+- **What is evaluated.** Literals; variables with a default, or a value in `terraform.tfvars` or `*.auto.tfvars`; locals; the Terraform functions that only compute on their arguments; `count` and `for_each` over known values; modules with a relative `source`, and registry or Git modules that Terraform has downloaded (`.terraform/modules/modules.json`).
+- **What is unknown.** Everything else: a variable without a value, a variable marked `sensitive`, an attribute of another resource, a data source, a module output, a function that reads the disk or the clock, a `dynamic` block. Unknown values are marked the way a plan marks values that are unknown until apply, so a rule skips them. Nothing is guessed.
+- **What is absent.** An argument that is not written is absent, and the rule applies the provider default it documents. This is the same contract as for a plan, with one difference: arguments the provider computes are absent too, not unknown, because nothing has been asked of the provider.
+- **References.** `Refs` holds the resources an unknown value refers to, followed through locals and through the arguments of a module call. A literal index (`aws_subnet.a[0]`) is kept. A reference to a variable, data source or module output is unresolved.
+- **An undecided `count` or `for_each`.** The resource is read once, without an index, and marked `CountUnknown`: it stands for an unknown number of instances, possibly none. A rule that only reads the resource's own arguments still reports it, and the finding says what it rests on.
+- **Modules that cannot be read.** They are listed in the report. Their resources are missing, so any rule that lists the resources of a project may be looking at an incomplete list.
+- **No wrong finding from an incomplete answer.** For code input the engine hands each rule an index that notes when a lookup touched a resource with an undecided count, or listed resources while a module was unread. A rule that fails after such a lookup is reported as skipped, with that reason. A pass stays a pass: at worst a finding is missed.
+- **Projects.** Below the directories given, a directory with `*.tf` files is a project when no other directory calls it as a module, and it configures a provider or a backend, or holds `.terraform`, `.terraform.lock.hcl` or `terraform.tfstate`, or was named on the command line. When nothing qualifies, every directory that is not called as a module is a project. One project named on the command line is a single scan; anything else is a scan of stacks.
+- **Choosing the input.** `--input auto` (the default) reads code when the paths are directories that hold any, and plan and state files otherwise. `--input code` and `--input state` insist.
+- **What the report says.** Text and Markdown end a code scan with a note: what was read, that variable values from the command line or a pipeline are not seen, how many checks were left undecided and why, how to scan the state, and which modules were not read. Reasons for a skip speak of the code, not of a plan. The JSON output is unchanged.
+- **Type conversion.** Code has no provider schema, so `replicas = 1` is a number where the plan has the string `"1"`. The value helpers convert between strings, numbers and booleans the way Terraform does.
+- **Known limits.** `*.tf.json` and override files are not read. Variable type constraints and validation are not applied. Module outputs are unknown, so a value that passes from one module to another through an output is not followed. `-var`, `-var-file` and `TF_VAR_` values are not seen, so a finding can rest on a default that a pipeline overrides.
+
 ### Output
 
 - The JSON output follows the schema below exactly and has no footer field. Text and Markdown end with the one-line footer.
@@ -170,6 +189,7 @@ Added on 2026-12-28, after the first look at a real repository with about a hund
 ### Functional
 
 - [ ] `spofcheck scan` accepts plan JSON and state JSON and auto-detects which.
+- [ ] `spofcheck scan <directory>` reads Terraform code, with the limits under "Input: Terraform code". A value the code does not fix is a skipped check, never a finding.
 - [ ] Resources in nested modules are found, with full addresses.
 - [ ] Resources with planned action `delete` are ignored; data sources are ignored.
 - [ ] All 24 rules implemented, each with fail, pass, skip and default-value tests.

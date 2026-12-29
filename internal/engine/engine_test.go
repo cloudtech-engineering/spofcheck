@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/cloudtech-engineering/spofcheck/internal/config"
@@ -201,5 +202,83 @@ func TestNonProduction(t *testing.T) {
 		if got := NonProduction(stack); got != want {
 			t.Errorf("NonProduction(%q) = %q, want %q", stack, got, want)
 		}
+	}
+}
+
+// countRule fails a database when the plan holds fewer than two of them, the
+// way a rule that counts other resources does.
+type countRule struct{}
+
+func (countRule) Meta() rules.Meta {
+	return rules.Meta{ID: "SPOF-TST-900", Provider: "aws", Severity: rules.High, Category: rules.Redundancy, Resources: []string{"aws_db_instance"}}
+}
+
+func (countRule) Check(r rules.Resource, all rules.Index) rules.Result {
+	if v, known, _ := rules.GetBool(r, "multi_az"); !known {
+		return rules.SkippedUnknown("multi_az")
+	} else if v {
+		return rules.Passed()
+	}
+	if len(all.ByType("aws_db_instance")) < 2 {
+		return rules.Failed("Only one database.")
+	}
+	return rules.Passed()
+}
+
+func TestRunCode(t *testing.T) {
+	db := func(addr string) plan.Resource {
+		return plan.Resource{Address: addr, Type: "aws_db_instance", Provider: "aws", Values: map[string]any{}}
+	}
+	opt := Options{Rules: []rules.Rule{countRule{}}}
+
+	// The same input as a state is a finding.
+	if rep := Run(&plan.Plan{Kind: "state", Resources: []plan.Resource{db("aws_db_instance.a")}}, opt); len(rep.Findings) != 1 || rep.FromCode {
+		t.Fatalf("state: %+v", rep)
+	}
+
+	// Complete code: a finding, as from a state.
+	rep := Run(&plan.Plan{Kind: plan.KindCode, Resources: []plan.Resource{db("aws_db_instance.a")}}, opt)
+	if len(rep.Findings) != 1 || len(rep.Skipped) != 0 || !rep.FromCode {
+		t.Fatalf("code: %+v", rep)
+	}
+
+	// A module that was not read may hold the second database.
+	rep = Run(&plan.Plan{Kind: plan.KindCode, Opaque: []string{"module.replicas"}, Resources: []plan.Resource{db("aws_db_instance.a")}}, opt)
+	if len(rep.Findings) != 0 || len(rep.Skipped) != 1 || !strings.Contains(rep.Skipped[0].Reason, "module.replicas could not be read") {
+		t.Fatalf("unread module: %+v", rep)
+	}
+	if len(rep.Unread) != 1 {
+		t.Errorf("unread = %v", rep.Unread)
+	}
+
+	// A count the code does not decide may stand for two databases.
+	some := db("aws_db_instance.a")
+	some.CountUnknown = true
+	rep = Run(&plan.Plan{Kind: plan.KindCode, Resources: []plan.Resource{some}}, opt)
+	if len(rep.Findings) != 0 || len(rep.Skipped) != 1 || !strings.Contains(rep.Skipped[0].Reason, "how many instances of aws_db_instance.a") {
+		t.Fatalf("undecided count: %+v", rep)
+	}
+
+	// A rule that asks nothing of the index still reports such a resource,
+	// and says what the finding rests on.
+	single := testRule("SPOF-TST-901", "aws", "aws_db_instance", rules.High, rules.Redundancy)
+	some.Values["bad"] = true
+	rep = Run(&plan.Plan{Kind: plan.KindCode, Opaque: []string{"module.x"}, Resources: []plan.Resource{some}}, Options{Rules: []rules.Rule{single}})
+	if len(rep.Findings) != 1 || !strings.Contains(rep.Findings[0].Message, "count or for_each") {
+		t.Fatalf("undecided count, own attributes: %+v", rep)
+	}
+
+	// Nothing is applied in a code scan, and the reason says so.
+	unknown := db("aws_db_instance.a")
+	unknown.Unknown = map[string]any{"multi_az": true}
+	rep = Run(&plan.Plan{Kind: plan.KindCode, Resources: []plan.Resource{unknown}}, opt)
+	if len(rep.Skipped) != 1 || rep.Skipped[0].Reason != "multi_az is not a fixed value in the code" {
+		t.Fatalf("reason: %+v", rep.Skipped)
+	}
+
+	// Several inputs: the unread modules carry their stack.
+	all := RunAll([]Input{{Stack: "prod", Plan: &plan.Plan{Kind: plan.KindCode, Opaque: []string{"module.x"}}}}, opt)
+	if !all.FromCode || len(all.Unread) != 1 || all.Unread[0] != "prod: module.x" {
+		t.Errorf("RunAll: %+v", all)
 	}
 }

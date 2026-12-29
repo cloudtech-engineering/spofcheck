@@ -2,9 +2,9 @@
 
 **Find the single points of failure in your Terraform before production finds them.**
 
-`spofcheck` reads a Terraform (or OpenTofu) plan and reports reliability risks across **AWS, Azure and GCP**: databases without failover, workloads pinned to one zone, data without backups, resources one `terraform destroy` away from disappearing.
+`spofcheck` reads your Terraform (or OpenTofu) code, and for a deeper look a plan or a state, and reports reliability risks across **AWS, Azure and GCP**: databases without failover, workloads pinned to one zone, data without backups, resources one `terraform destroy` away from disappearing.
 
-It needs no cloud credentials, makes no network calls and sends no telemetry. It is a single static binary that reads a JSON file.
+It needs no cloud credentials, makes no network calls and sends no telemetry. It is a single static binary that reads files and runs nothing, not even Terraform.
 
 > **Status: pre-release.** The MVP is under active development. Rule IDs and output formats may change before v0.1.0.
 
@@ -22,7 +22,7 @@ Security scanners for infrastructure as code are excellent and you should keep u
 |---|---|---|---|
 | Focus | Security and compliance | Reliability, one cloud each | Reliability only |
 | Clouds | Multi-cloud | Single cloud | AWS, Azure, GCP with equivalent rules |
-| Runs on | Code | Live accounts | Terraform plan, before deploy |
+| Runs on | Code | Live accounts | Terraform code, plan or state |
 | Needs credentials | No | Yes | No |
 | Cross-resource checks | Some | Some | Yes (for example one NAT gateway serving three zones) |
 
@@ -31,25 +31,49 @@ Reliability checks do exist inside security scanners, but they are scattered amo
 ## Quick start
 
 ```bash
-# 1. Produce a plan in JSON
+cd path/to/terraform/repo
+spofcheck scan .
+```
+
+That reads the `*.tf` files below the current directory and reports what the code itself fixes. It needs nothing else: no `terraform init`, no credentials, no state.
+
+### Three levels of scan
+
+| Scan | Command | Reads | Decides |
+|---|---|---|---|
+| **Code** | `spofcheck scan .` | `*.tf` files | What is written as a fixed value: literals, variables with a default or a value in `terraform.tfvars`, locals, modules on disk |
+| **Plan** | `spofcheck scan plan.json` | `terraform show -json tfplan` | What will exist after the change, with every variable, module and default resolved. The one to run in CI on a pull request |
+| **State** | `spofcheck scan terraform.tfstate` | The state, as a file or from `terraform show -json` | What is deployed now, including settings made outside this code |
+
+A code scan never guesses. Where a value comes from a variable without a value, a data source, a module that is not on disk or an attribute of another resource, the check is **skipped**, and the report lists it with the reason. The more of your configuration is passed in from outside, the more a code scan skips, and the more the next level adds. The end of every code scan says how many checks were left undecided and how to decide them.
+
+Three things to know about a code scan:
+
+- **Projects.** A directory with `*.tf` files is scanned as a project when no other directory calls it as a module and it configures a provider or a backend (or Terraform has been run in it). Each project is one **stack** in the report. A module is read as part of every project that calls it.
+- **Modules.** Modules with a relative `source` are read from disk. Registry and Git modules are read when Terraform has downloaded them (`.terraform/modules`); `terraform get` does that without touching the backend. A module that cannot be read is named in the report, and checks that depend on what it may contain are skipped.
+- **Variables.** Defaults, `terraform.tfvars` and `*.auto.tfvars` are used. Values given with `-var`, `-var-file` or `TF_VAR_` are not seen, so a finding can rest on a default that your pipeline overrides.
+
+In a directory that holds both code and state files, the code is read. Use `--input state` to read the plan and state files instead.
+
+### Plan and state
+
+```bash
 terraform plan -out=tfplan
 terraform show -json tfplan > plan.json
-
-# 2. Scan it
 spofcheck scan plan.json
 ```
 
-It also accepts a state, so you can review what is already deployed: either the output of `terraform show -json`, or a `terraform.tfstate` file as it is.
+A state is accepted as the output of `terraform show -json`, or as a `terraform.tfstate` file as it is.
 
 ### Many Terraform projects at once
 
-A repository with one Terraform project per folder has one state per folder, often in different buckets and accounts. `spofcheck` takes a directory and scans every state and plan it finds below it, in one report:
+A code scan of a repository covers every project in it. For the state level, a repository with one Terraform project per folder has one state per folder, often in different buckets and accounts. `spofcheck` takes a directory and scans every state and plan it finds below it, in one report:
 
 ```bash
 spofcheck scan ./states
 ```
 
-Directories are searched for `*.tfstate` files and for `*.json` files written by `terraform show -json`. Each file is one **stack** in the report, named after its folder (`prod/eu-central-1/network`), with its own score and a combined score for everything. Other JSON files and `.terraform` folders are passed over.
+A directory without `*.tf` files is searched for `*.tfstate` files and for `*.json` files written by `terraform show -json`. Each file is one **stack** in the report, named after its folder (`prod/eu-central-1/network`), with its own score and a combined score for everything. Other JSON files and `.terraform` folders are passed over.
 
 To collect the states, let Terraform fetch them: every project already knows its own backend. [examples/pull-states.sh](examples/pull-states.sh) runs `terraform state pull` in each project folder, in parallel, and then scans the result:
 
@@ -136,7 +160,7 @@ The output holds type names and counts only.
 ## Usage
 
 ```
-spofcheck scan <plan.json | terraform.tfstate | directory>... [flags]
+spofcheck scan <directory | plan.json | terraform.tfstate>... [flags]
 
 Flags:
   --format string     Output format: text, json, markdown (default "text")
@@ -144,6 +168,7 @@ Flags:
   --fail-on string    Exit non-zero at or above this severity: low, medium, high, none (default "high")
   --config string     Path to config file (default ".spofcheck.yaml")
   --provider strings  Limit to providers: aws, azurerm, google, kubernetes
+  --input string      What to read in a directory: code, state, or auto (default "auto")
 
 spofcheck inventory <paths>     List the resource types in the input and which rules cover them
 spofcheck rules                 List every rule with its severity and category
@@ -160,8 +185,18 @@ spofcheck explain SPOF-AWS-001  Show the reasoning, fix and references for a rul
 
 ### In CI
 
+A code scan needs no credentials and fits any pull request:
+
 ```yaml
 # GitHub Actions
+- run: spofcheck scan . --format markdown --output spofcheck.md --fail-on high
+- run: cat spofcheck.md >> "$GITHUB_STEP_SUMMARY"
+  if: always()
+```
+
+Where the pipeline already makes a plan, scan the plan: it decides what the code leaves open.
+
+```yaml
 - run: terraform plan -out=tfplan && terraform show -json tfplan > plan.json
 - run: spofcheck scan plan.json --format markdown --output spofcheck.md --fail-on high
 - run: cat spofcheck.md >> "$GITHUB_STEP_SUMMARY"
@@ -212,7 +247,7 @@ The MVP ships with eight rules per cloud, plus rules added after the first scans
 
 - **Security.** Use Checkov, Trivy or Prowler.
 - **Cost.** Use Infracost.
-- **Anything not in the plan.** Resources created by hand or by other tools are invisible to it.
+- **Anything not in the input.** Resources created by hand or by other tools are invisible to it.
 - **Runtime behaviour.** It cannot tell you whether your failover actually works. Only a game day can.
 
 A clean report means the obvious structural risks are absent. It does not mean the system is resilient.
@@ -226,7 +261,8 @@ The score runs from 0 to 100 and is the weighted share of applicable checks that
 - Runs entirely offline. No network access, no telemetry, no update checks.
 - Reads only the files or directories you give it and writes only where you tell it.
 - Never asks for cloud credentials.
-- Plan files can contain secrets. `spofcheck` never prints attribute values other than the ones a rule evaluates, and none of the built-in rules evaluate sensitive attributes.
+- A code scan reads `*.tf` and `*.tfvars` files only, and does not evaluate variables marked `sensitive`.
+- Plan and state files can contain secrets. `spofcheck` never prints attribute values other than the ones a rule evaluates, and none of the built-in rules evaluate sensitive attributes.
 
 ## Need a deeper review?
 

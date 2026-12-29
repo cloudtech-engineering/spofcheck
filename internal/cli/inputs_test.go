@@ -151,7 +151,7 @@ func TestScanDirectoryErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, _, errOut := run(t, "scan", empty)
-	if code != ExitError || !strings.Contains(errOut, "no Terraform plan or state files found") {
+	if code != ExitError || !strings.Contains(errOut, "nothing to scan in") {
 		t.Errorf("a directory without inputs: exit %d, %s", code, errOut)
 	}
 

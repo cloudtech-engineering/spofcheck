@@ -53,14 +53,15 @@ func Run(version string, args []string, stdout, stderr io.Writer) int {
 func newRoot(version string, stdout, stderr io.Writer) *cobra.Command {
 	root := &cobra.Command{
 		Use:   "spofcheck",
-		Short: "Find the single points of failure in a Terraform plan",
-		Long: `spofcheck reads a Terraform or OpenTofu plan (JSON) and reports reliability
-risks on AWS, Azure and Google Cloud, and in Kubernetes workloads managed
-with Terraform. It runs offline and needs no credentials.
+		Short: "Find the single points of failure in your Terraform",
+		Long: `spofcheck reads Terraform or OpenTofu code, a plan or a state, and reports
+reliability risks on AWS, Azure and Google Cloud, and in Kubernetes workloads
+managed with Terraform. It runs offline, needs no credentials and runs
+nothing, not even Terraform.
 
-  terraform plan -out=tfplan
-  terraform show -json tfplan > plan.json
-  spofcheck scan plan.json`,
+  spofcheck scan .            the *.tf files below this directory
+  spofcheck scan plan.json    a plan, from "terraform show -json tfplan"
+  spofcheck scan state.json   a state, from "terraform show -json"`,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
@@ -103,30 +104,39 @@ func parseProviders(in []string) ([]string, error) {
 
 func newScan(version string, stdout, stderr io.Writer) *cobra.Command {
 	var (
-		format, output, failOn, configPath string
-		providers                          []string
+		format, output, failOn, configPath, input string
+		providers                                 []string
 	)
 	cmd := &cobra.Command{
-		Use:   "scan <plan.json | terraform.tfstate | directory>...",
-		Short: "Scan plan or state files and report reliability risks",
-		Long: `Scan the JSON produced by "terraform show -json" (a plan or a state), or a
-terraform.tfstate file as it is.
+		Use:   "scan <directory | plan.json | terraform.tfstate>...",
+		Short: "Scan Terraform code, a plan or a state and report reliability risks",
+		Long: `Scan Terraform code, a plan or a state. There are three levels:
 
-  terraform plan -out=tfplan
-  terraform show -json tfplan > plan.json
-  spofcheck scan plan.json
+  Code   spofcheck scan .
+         Reads the *.tf files below a directory. Needs nothing else. Decides
+         what the code writes as a fixed value, and skips what comes from a
+         variable without a value, a data source, a module that is not on
+         disk or another resource. Each project found is one "stack".
 
-Give a directory, or several paths, to scan many Terraform projects at once.
-Directories are searched for *.tfstate and *.json files. Each file is one
-"stack" in the report, named after its folder:
+  Plan   terraform plan -out=tfplan
+         terraform show -json tfplan > plan.json
+         spofcheck scan plan.json
+         Decides what the code leaves open: every variable, module and
+         default is resolved. The one to run in CI on a pull request.
 
-  spofcheck scan ./states
+  State  terraform show -json > state.json
+         spofcheck scan state.json
+         What is deployed now. A terraform.tfstate file is accepted as it is.
+
+A directory with *.tf files is read as code. A directory without them is
+searched for *.tfstate and *.json files, each one a stack named after its
+folder. --input code or --input state settles it when a directory holds both.
 
 Exit codes: 0 no findings at or above --fail-on, 1 findings at or above
 --fail-on, 2 the input could not be read or parsed.`,
 		Args: func(_ *cobra.Command, args []string) error {
 			if len(args) == 0 {
-				return errors.New("scan needs a file or a directory: spofcheck scan plan.json (create it with `terraform show -json tfplan > plan.json`)")
+				return errors.New("scan needs a directory or a file: `spofcheck scan .` reads the Terraform code below the current directory")
 			}
 			return nil
 		},
@@ -149,6 +159,9 @@ Exit codes: 0 no findings at or above --fail-on, 1 findings at or above
 			if err != nil {
 				return err
 			}
+			if input != inputAuto && input != inputCode && input != inputState {
+				return fmt.Errorf("unknown --input %q: use auto, code or state", input)
+			}
 
 			known := func(id string) bool { _, ok := rules.Get(id); return ok }
 			var cfg *config.Config
@@ -158,7 +171,7 @@ Exit codes: 0 no findings at or above --fail-on, 1 findings at or above
 				}
 			}
 
-			single, multi, err := loadInputs(args, stderr)
+			single, multi, err := loadInputs(args, input, stderr)
 			if err != nil {
 				return err
 			}
@@ -200,14 +213,16 @@ Exit codes: 0 no findings at or above --fail-on, 1 findings at or above
 	cmd.Flags().StringVar(&output, "output", "", "Write the report to a file instead of stdout")
 	cmd.Flags().StringVar(&failOn, "fail-on", "high", "Exit non-zero at or above this severity: low, medium, high, none")
 	cmd.Flags().StringVar(&configPath, "config", defaultConfig, "Path to config file")
+	cmd.Flags().StringVar(&input, "input", inputAuto, "What to read in a directory: code (*.tf files), state (plan and state files), or auto (code when there is any)")
 	cmd.Flags().StringSliceVar(&providers, "provider", nil, "Limit to providers: aws, azurerm, google, kubernetes")
 	return cmd
 }
 
 func newInventory(stdout, stderr io.Writer) *cobra.Command {
 	var providers []string
+	input := inputAuto
 	cmd := &cobra.Command{
-		Use:   "inventory <plan.json | terraform.tfstate | directory>...",
+		Use:   "inventory <directory | plan.json | terraform.tfstate>...",
 		Short: "List the resource types in the input and which rules cover them",
 		Long: `List every resource type found in the input, how many resources there are of
 each, and the rules that apply to it. Types without a rule are read by scan
@@ -225,7 +240,7 @@ The output holds type names and counts only: no names, addresses or values.`,
 			if err != nil {
 				return err
 			}
-			single, multi, err := loadInputs(args, stderr)
+			single, multi, err := loadInputs(args, input, stderr)
 			if err != nil {
 				return err
 			}

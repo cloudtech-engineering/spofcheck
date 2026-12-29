@@ -93,6 +93,43 @@ func coverage(rep *engine.Report) string {
 		rep.ResourcesChecked, plural(rep.ResourcesScanned, "resource", "resources"), rest, verb)
 }
 
+// codeNote is what a scan of *.tf files says about itself: what it is, what
+// it left undecided and why, and how to decide the rest. It is empty for a
+// plan or a state.
+func codeNote(rep *engine.Report) []string {
+	if !rep.FromCode {
+		return nil
+	}
+	out := []string{"Code scan: spofcheck read the *.tf files and ran nothing. It reports what the code itself fixes, using the defaults of variables and the values in terraform.tfvars and *.auto.tfvars. Values given on the command line or by a pipeline are not seen."}
+	if n := len(rep.Skipped); n > 0 {
+		verb := "were"
+		if n == 1 {
+			verb = "was"
+		}
+		out = append(out, fmt.Sprintf("%s %s left undecided, because the value comes from a variable, a module, a data source or another resource. A scan of the plan or of the state decides them, and the state also shows what is deployed, not only what is written:", plural(n, "check", "checks"), verb),
+			"  terraform show -json > state.json && spofcheck scan state.json")
+	} else {
+		out = append(out, "A scan of the state also shows what is deployed, not only what is written:",
+			"  terraform show -json > state.json && spofcheck scan state.json")
+	}
+	if n := len(rep.Unread); n > 0 {
+		verb := "were"
+		if n == 1 {
+			verb = "was"
+		}
+		out = append(out, fmt.Sprintf("%s %s not read because the source is not on disk (%s). `terraform get` downloads modules without touching the backend; run it and scan again to include them.",
+			plural(n, "module", "modules"), verb, firstAndMore(rep.Unread)))
+	}
+	return out
+}
+
+func firstAndMore(items []string) string {
+	if len(items) == 1 {
+		return items[0]
+	}
+	return fmt.Sprintf("%s and %d more", items[0], len(items)-1)
+}
+
 // stackRows splits the stacks of a multi-file scan into the ones worth a row
 // (a finding, a skipped check or an ignored finding), worst first, and counts
 // of the rest: those that passed every check and those nothing applied to.
@@ -197,7 +234,10 @@ func groupedSkips(skips []engine.Skipped) []skipGroup {
 
 // skippedFrom names the input in the heading of the skipped checks.
 func skippedFrom(rep *engine.Report) string {
-	if rep.Stacks != nil {
+	switch {
+	case rep.FromCode:
+		return "the code"
+	case rep.Stacks != nil:
 		return "these files"
 	}
 	return "this file"
@@ -395,7 +435,20 @@ func renderText(w io.Writer, rep *engine.Report, opt Options) error {
 	} else {
 		b.WriteString("Resilience score: n/a (no checks applied)\n")
 	}
-	fmt.Fprintf(&b, "\n%s\n\n%s\n", summary(rep), Footer)
+	fmt.Fprintf(&b, "\n%s\n", summary(rep))
+	if note := codeNote(rep); len(note) > 0 {
+		b.WriteString("\n")
+		for _, para := range note {
+			if strings.HasPrefix(para, "  ") {
+				fmt.Fprintf(&b, "  %s\n", para)
+				continue
+			}
+			for _, line := range wrap(para, textWidth) {
+				fmt.Fprintf(&b, "%s\n", line)
+			}
+		}
+	}
+	fmt.Fprintf(&b, "\n%s\n", Footer)
 
 	// Trailing spaces from the padded columns are noise in diffs.
 	lines := strings.Split(b.String(), "\n")
@@ -638,6 +691,16 @@ func renderMarkdown(w io.Writer, rep *engine.Report, opt Options) error {
 			fmt.Fprintf(&b, "| %s | `%s`%s | %s |\n", s.RuleID, strings.Join(s.Resources, "`<br>`"), mdEscape(inStack(s.Stack)), mdEscape(s.Reason))
 		}
 		b.WriteString("\n")
+	}
+	if note := codeNote(rep); len(note) > 0 {
+		b.WriteString("### Code scan\n\n")
+		for _, para := range note {
+			if strings.HasPrefix(para, "  ") {
+				fmt.Fprintf(&b, "```\n%s\n```\n\n", strings.TrimSpace(para))
+				continue
+			}
+			fmt.Fprintf(&b, "%s\n\n", strings.TrimPrefix(para, "Code scan: "))
+		}
 	}
 	fmt.Fprintf(&b, "---\n%s\n", Footer)
 	_, err := io.WriteString(w, b.String())

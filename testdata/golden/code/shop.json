@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "tool": {
+    "name": "spofcheck",
+    "version": "test"
+  },
+  "summary": {
+    "resources_scanned": 15,
+    "providers": [
+      "aws"
+    ],
+    "findings": {
+      "high": 3,
+      "medium": 2,
+      "low": 0
+    },
+    "skipped": 2,
+    "ignored": 0,
+    "score": {
+      "capacity": null,
+      "change_safety": 100,
+      "data_protection": 58,
+      "overall": 51,
+      "redundancy": 28
+    }
+  },
+  "stacks": [
+    {
+      "name": "dev",
+      "resources_scanned": 4,
+      "findings": {
+        "high": 2,
+        "medium": 0,
+        "low": 0
+      },
+      "skipped": 1,
+      "ignored": 0,
+      "score": {
+        "capacity": null,
+        "change_safety": 100,
+        "data_protection": 0,
+        "overall": 44,
+        "redundancy": 50
+      }
+    },
+    {
+      "name": "prod",
+      "resources_scanned": 11,
+      "findings": {
+        "high": 1,
+        "medium": 2,
+        "low": 0
+      },
+      "skipped": 1,
+      "ignored": 0,
+      "score": {
+        "capacity": null,
+        "change_safety": 100,
+        "data_protection": 79,
+        "overall": 56,
+        "redundancy": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "stack": "prod",
+      "rule_id": "SPOF-AWS-001",
+      "severity": "high",
+      "category": "redundancy",
+      "provider": "aws",
+      "resource": "module.orders.aws_db_instance.this",
+      "message": "RDS instance is not Multi-AZ. An availability zone outage takes the database down.",
+      "remediation": "Set multi_az = true",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/db_instance#multi_az-1",
+        "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html"
+      ]
+    },
+    {
+      "stack": "prod",
+      "rule_id": "SPOF-AWS-009",
+      "severity": "medium",
+      "category": "data_protection",
+      "provider": "aws",
+      "resource": "aws_s3_bucket.uploads",
+      "message": "Bucket has no versioning: it is not enabled on the bucket and no aws_s3_bucket_versioning in this Terraform project turns it on. A deleted or overwritten object cannot be restored.",
+      "remediation": "Add an aws_s3_bucket_versioning resource for the bucket with status = \"Enabled\". If the contents can be recreated, record that under ignore in .spofcheck.yaml",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_versioning",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket#versioning-1",
+        "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html"
+      ]
+    },
+    {
+      "stack": "prod",
+      "rule_id": "SPOF-AWS-010",
+      "severity": "medium",
+      "category": "redundancy",
+      "provider": "aws",
+      "resource": "aws_vpc_endpoint.ecr",
+      "message": "Interface endpoint for com.amazonaws.eu-west-1.ecr.api has network interfaces in one availability zone only (eu-west-1a). If that zone fails, nothing in the VPC can reach the service through the endpoint.",
+      "remediation": "List subnets in two or more availability zones in subnet_ids",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_endpoint#subnet_ids-1",
+        "https://docs.aws.amazon.com/vpc/latest/privatelink/interface-endpoints.html"
+      ]
+    },
+    {
+      "stack": "dev",
+      "rule_id": "SPOF-AWS-002",
+      "severity": "high",
+      "category": "data_protection",
+      "provider": "aws",
+      "resource": "module.orders.aws_db_instance.this",
+      "message": "RDS instance has no automated backups (backup_retention_period = 0). Data cannot be restored to an earlier point in time.",
+      "remediation": "Set backup_retention_period to 7 or more",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/db_instance#backup_retention_period-1",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/rds_cluster#backup_retention_period-1",
+        "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.html"
+      ]
+    },
+    {
+      "stack": "dev",
+      "rule_id": "SPOF-AWS-005",
+      "severity": "high",
+      "category": "redundancy",
+      "provider": "aws",
+      "resource": "aws_elasticache_replication_group.cache",
+      "message": "ElastiCache replication group: automatic failover is off and Multi-AZ is off. If the primary node or its zone fails, the cache stays down until a replica is promoted by hand. The code does not decide how many of this resource there are (count or for_each): the finding holds for each one that exists.",
+      "remediation": "Set automatic_failover_enabled = true and multi_az_enabled = true, with at least two cache clusters",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/elasticache_replication_group#automatic_failover_enabled-1",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/elasticache_replication_group#multi_az_enabled-1",
+        "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/AutoFailover.html"
+      ]
+    }
+  ],
+  "skipped": [
+    {
+      "stack": "dev",
+      "rule_id": "SPOF-AWS-009",
+      "resource": "aws_s3_bucket.scratch",
+      "reason": "module.network could not be read, and it may hold resources this check depends on"
+    },
+    {
+      "stack": "prod",
+      "rule_id": "SPOF-AWS-008",
+      "resource": "aws_autoscaling_group.web",
+      "reason": "min_size is not a fixed value in the code"
+    }
+  ],
+  "ignored": []
+}

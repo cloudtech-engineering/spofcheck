@@ -96,6 +96,12 @@ type Report struct {
 	Skipped   []Skipped
 	Ignored   []Ignored
 	Score     score.Score
+	// FromCode is set when the input was Terraform code (*.tf files) and not
+	// a plan or a state.
+	FromCode bool
+	// Unread lists the module calls whose source could not be read, with
+	// the stack in front for a scan of several inputs.
+	Unread []string
 }
 
 // nonProdWords are the name parts that mark a development or test
@@ -226,6 +232,10 @@ func RunAll(inputs []Input, opt Options) *Report {
 		total.Findings = append(total.Findings, rep.Findings...)
 		total.Skipped = append(total.Skipped, rep.Skipped...)
 		total.Ignored = append(total.Ignored, rep.Ignored...)
+		total.FromCode = total.FromCode || rep.FromCode
+		for _, m := range rep.Unread {
+			total.Unread = append(total.Unread, in.Stack+": "+m)
+		}
 		for _, name := range rep.Providers {
 			seen[name] = true
 		}
@@ -275,6 +285,34 @@ func sortedTypes(m map[string]*TypeCount) []TypeCount {
 	return out
 }
 
+// codeWording rewords the reasons rules give for a skip, which speak of a
+// plan, for input that was read from code.
+var codeWording = strings.NewReplacer(
+	"is unknown until apply", "is not a fixed value in the code",
+	"unknown until apply", "not a fixed value in the code",
+	"this plan", "this code",
+	"from the plan", "from the code",
+	"in the plan", "in the code",
+)
+
+// checkCode runs a rule on a resource read from code. A failure that rests
+// on an incomplete answer from the index is not a finding, and the standard
+// reason for a skip is reworded: nothing is applied here.
+func checkCode(rule rules.Rule, r plan.Resource, index plan.Index, opaque []string) rules.Result {
+	watched, why := index.Watch(opaque)
+	res := rule.Check(r, watched)
+	if res.Status == rules.Fail && why() != "" {
+		return rules.Skipped("%s", why())
+	}
+	if res.Status == rules.Fail && r.CountUnknown {
+		res.Message += " The code does not decide how many of this resource there are (count or for_each): the finding holds for each one that exists."
+	}
+	if res.Status == rules.Skip {
+		res.Message = codeWording.Replace(res.Message)
+	}
+	return res
+}
+
 // run evaluates every rule against every resource it applies to.
 func run(p *plan.Plan, stack string, opt Options) (*Report, []score.Check) {
 	only := map[string]bool{}
@@ -301,6 +339,8 @@ func run(p *plan.Plan, stack string, opt Options) (*Report, []score.Check) {
 		Findings:         []Finding{},
 		Skipped:          []Skipped{},
 		Ignored:          []Ignored{},
+		FromCode:         p.Kind == plan.KindCode,
+		Unread:           p.Opaque,
 	}
 	for _, name := range supported {
 		if seen[name] {
@@ -356,7 +396,12 @@ func run(p *plan.Plan, stack string, opt Options) (*Report, []score.Check) {
 			if !applies[r.Type] {
 				continue
 			}
-			res := rule.Check(r, index)
+			var res rules.Result
+			if p.Kind == plan.KindCode {
+				res = checkCode(rule, r, index, p.Opaque)
+			} else {
+				res = rule.Check(r, index)
+			}
 			switch res.Status {
 			case rules.Pass:
 				tally.Passed++
