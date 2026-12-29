@@ -1,5 +1,5 @@
-spofcheck test · 23 resources · google
-Checked 21 of 23 resources. The other 2 are of a type no rule covers; `spofcheck inventory`
+spofcheck test · 25 resources · google
+Checked 23 of 25 resources. The other 2 are of a type no rule covers; `spofcheck inventory`
 lists them.
 
 HIGH    SPOF-GCP-001  google_sql_database_instance.orders
@@ -68,6 +68,12 @@ MEDIUM  SPOF-GCP-009  google_compute_disk.data
         Fix: create a google_compute_resource_policy with a snapshot_schedule_policy and attach it
              to the disk with google_compute_disk_resource_policy_attachment
 
+MEDIUM  SPOF-GCP-010  google_compute_instance.bastion
+        Virtual machine is preemptible (scheduling.preemptible = true). Compute Engine can stop it
+        at any moment, and nothing recreates a machine that is not in a managed instance group.
+        Fix: in the scheduling block set automatic_restart = true and do not use preemptible or the
+             SPOT provisioning model, or run the workload in a managed instance group
+
 Skipped (could not be decided from this file):
   SPOF-GCP-001  google_sql_database_instance.orders_replica
         read replica of orders
@@ -99,11 +105,12 @@ What was checked:
   SPOF-GCP-007        1       1        1  Storage bucket has neither versioning nor soft delete
   SPOF-GCP-008        3       3        1  Instance group or node pool can be down to a single zone or a single instance
   SPOF-GCP-009        1       1        0  Persistent disk has no snapshot schedule
+  SPOF-GCP-010        1       1        0  Virtual machine is preemptible or is not restarted after a failure
 
 Resilience score: 59/100
-  Redundancy       57   Data protection  58
+  Redundancy       56   Data protection  58
   Change safety    80   Capacity         50
 
-11 findings (4 high, 7 medium, 0 low) · 9 checks skipped
+12 findings (4 high, 8 medium, 0 low) · 9 checks skipped
 
 Need a deeper review? Cloudtech Engineering runs resilience reviews: https://cloudtech.engineering/spofcheck/

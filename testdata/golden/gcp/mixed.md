@@ -1,10 +1,10 @@
 ## spofcheck report
 
-spofcheck test · 23 resources · google
+spofcheck test · 25 resources · google
 
-**11 findings (4 high, 7 medium, 0 low) · 9 checks skipped**
+**12 findings (4 high, 8 medium, 0 low) · 9 checks skipped**
 
-Checked 21 of 23 resources. The other 2 are of a type no rule covers; `spofcheck inventory` lists them.
+Checked 23 of 25 resources. The other 2 are of a type no rule covers; `spofcheck inventory` lists them.
 
 | Severity | Rule | Resource | What is wrong | Fix |
 |---|---|---|---|---|
@@ -19,6 +19,7 @@ Checked 21 of 23 resources. The other 2 are of a type no rule covers; `spofcheck
 | MEDIUM | SPOF-GCP-008 | `google_compute_region_instance_group_manager.web` | Regional managed instance group has a fixed size of 1 instance (target_size = 1) and no autoscaler. One instance failure leaves no capacity. | Keep the minimum size at two or more (node pool minimum across all zones, target_size or autoscaler min_replicas); for an instance group, also use google_compute_region_instance_group_manager instead of a zonal group |
 | MEDIUM | SPOF-GCP-008 | `module.gke.google_container_node_pool.batch` | Node pool can be scaled in to 0 nodes in total (autoscaling.min_node_count = 0 per zone). When that node fails or is upgraded, its workloads have nowhere to run. | Keep the minimum size at two or more (node pool minimum across all zones, target_size or autoscaler min_replicas); for an instance group, also use google_compute_region_instance_group_manager instead of a zonal group |
 | MEDIUM | SPOF-GCP-009 | `google_compute_disk.data` | Disk has no snapshot schedule attached to it in this Terraform project. If the disk is deleted, corrupted or lost with its zone, there is no copy of its data to restore. | Create a google_compute_resource_policy with a snapshot_schedule_policy and attach it to the disk with google_compute_disk_resource_policy_attachment |
+| MEDIUM | SPOF-GCP-010 | `google_compute_instance.bastion` | Virtual machine is preemptible (scheduling.preemptible = true). Compute Engine can stop it at any moment, and nothing recreates a machine that is not in a managed instance group. | In the scheduling block set automatic_restart = true and do not use preemptible or the SPOT provisioning model, or run the workload in a managed instance group |
 
 ### What was checked
 
@@ -33,12 +34,13 @@ Checked 21 of 23 resources. The other 2 are of a type no rule covers; `spofcheck
 | SPOF-GCP-007 | Storage bucket has neither versioning nor soft delete | 1 | 1 | 1 |
 | SPOF-GCP-008 | Instance group or node pool can be down to a single zone or a single instance | 3 | 3 | 1 |
 | SPOF-GCP-009 | Persistent disk has no snapshot schedule | 1 | 1 | 0 |
+| SPOF-GCP-010 | Virtual machine is preemptible or is not restarted after a failure | 1 | 1 | 0 |
 
 ### Resilience score
 
 | Overall | Redundancy | Data protection | Change safety | Capacity |
 |---|---|---|---|---|
-| **59/100** | 57 | 58 | 80 | 50 |
+| **59/100** | 56 | 58 | 80 | 50 |
 
 ### Skipped
 

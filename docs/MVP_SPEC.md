@@ -68,6 +68,7 @@ The first scan of a real Google Cloud estate (2026-12-29) judged 27 of 1634 reso
 | ID | Sev | Cat | Resource | Fails when | X |
 |---|---|---|---|---|---|
 | SPOF-GCP-009 | Medium | D | `google_compute_disk` | `resource_policies` is empty and no `google_compute_disk_resource_policy_attachment` in the plan names the disk (by reference, or by name and zone). On a new disk `resource_policies` is computed: when it is unknown and not written in the configuration, the attachments decide. Skip when an attachment's disk cannot be resolved. | X |
+| SPOF-GCP-010 | Medium | R | `google_compute_instance` | In the `scheduling` block: `provisioning_model` is `SPOT`, or `preemptible` is true, or `automatic_restart` is false. An absent block passes (defaults: not preemptible, restart on). An unknown block is skipped. A `google_compute_instance` resource is by definition not managed by an instance group. | |
 
 ### Equivalence across clouds
 
