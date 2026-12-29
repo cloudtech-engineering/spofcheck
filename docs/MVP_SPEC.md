@@ -132,7 +132,8 @@ Added on 2026-12-28, after the first look at a real repository with about a hund
   - carry a "What was checked" table: per rule, how many resources passed, failed (ignored findings count as failed here) and were skipped;
   - list only the stacks with a finding, a skipped check or an ignored finding, worst first, and count the others in one line, split into "passed every check that applied" and "contains nothing spofcheck checks".
 - `spofcheck inventory <paths>` lists every resource type in the input with its count and the IDs of the rules that apply. It prints type names and counts only.
-- The JSON output is unchanged by this.
+- A stack whose name has `dev`, `development`, `test`, `tests` or `testing` as a whole part (`cloud-dev/gke` yes, `devops/gke` no) is treated as a development or test environment. Its findings are reported after the production ones with a note that the choice may be deliberate there. Severity, score and exit code are not affected. A single-file scan has no stack name, so nothing is marked.
+- The JSON output is unchanged by this, apart from the order of findings. A field that marks dev and test findings is a schema change and is left for a decision.
 
 ## Acceptance criteria for v0.1.0
 

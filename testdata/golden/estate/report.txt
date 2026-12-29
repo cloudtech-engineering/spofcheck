@@ -1,5 +1,5 @@
-spofcheck test · 4 stacks · 13 resources · aws, google
-Checked 5 of 13 resources. The other 8 are of a type no rule covers; `spofcheck inventory`
+spofcheck test · 5 stacks · 15 resources · aws, google
+Checked 7 of 15 resources. The other 8 are of a type no rule covers; `spofcheck inventory`
 lists them.
 
 aws/prod/eu-central-1/network  (8 resources, score 0/100)
@@ -41,6 +41,24 @@ MEDIUM  SPOF-GCP-008  google_container_node_pool.default
              or autoscaler min_replicas); for an instance group, also use
              google_compute_region_instance_group_manager instead of a zonal group
 
+gcp/cloud-dev/europe-west4/gke  (2 resources, score 0/100)
+----------------------------------------------------------
+But: "dev" in the stack name suggests a development or test environment, where this may be a
+deliberate choice. If it is, record it under ignore in .spofcheck.yaml.
+
+HIGH    SPOF-GCP-005  google_container_cluster.sandbox
+        GKE cluster is zonal: the control plane and, by default, the nodes are in the single zone
+        europe-west4-a. An outage of that zone takes the cluster down.
+        Fix: set location to a region (for example europe-west1) instead of a zone; this replaces
+             the cluster
+
+MEDIUM  SPOF-GCP-008  google_container_node_pool.default
+        Node pool has a fixed size of 1 node in total (node_count = 1 in its only zone). When that
+        node fails or is upgraded, its workloads have nowhere to run.
+        Fix: keep the minimum size at two or more (node pool minimum across all zones, target_size
+             or autoscaler min_replicas); for an instance group, also use
+             google_compute_region_instance_group_manager instead of a zonal group
+
 What was checked:
   RULE           PASSED  FAILED  SKIPPED  CHECK
   SPOF-AWS-006        0       1        0  One zonal NAT gateway serves several availability zones
@@ -48,20 +66,21 @@ What was checked:
   SPOF-GCP-002        2       0        0  Cloud SQL instance has no automated backups
   SPOF-GCP-003        1       1        0  Cloud SQL instance has no point-in-time recovery
   SPOF-GCP-004        2       0        0  Cloud SQL instance can be destroyed by Terraform
-  SPOF-GCP-005        0       1        0  GKE cluster is zonal
-  SPOF-GCP-008        0       1        0  Instance group or node pool can be down to a single zone or a single instance
+  SPOF-GCP-005        0       2        0  GKE cluster is zonal
+  SPOF-GCP-008        0       2        0  Instance group or node pool can be down to a single zone or a single instance
 
 Stacks with findings or skipped checks:
   SCORE  HIGH  MEDIUM  LOW  SKIPPED  STACK
      75     1       1    0        0  gcp/platform/europe-west4/cloudsql
       0     1       1    0        0  gcp/platform/europe-west4/gke
       0     1       0    0        0  aws/prod/eu-central-1/network
+      0     1       1    0        0  gcp/cloud-dev/europe-west4/gke  (dev or test)
 1 other stack with no findings: 1 contains nothing spofcheck checks.
 
-Resilience score: 53/100
-  Redundancy       25   Data protection  81
+Resilience score: 45/100
+  Redundancy       20   Data protection  81
   Change safety    100  Capacity         0
 
-5 findings (3 high, 2 medium, 0 low)
+7 findings (4 high, 3 medium, 0 low) · 2 in dev or test stacks
 
 Need a deeper review? Cloudtech Engineering runs resilience reviews: https://cloudtech.engineering/spofcheck/

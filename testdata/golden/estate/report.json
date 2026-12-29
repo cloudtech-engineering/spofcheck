@@ -5,14 +5,14 @@
     "version": "test"
   },
   "summary": {
-    "resources_scanned": 13,
+    "resources_scanned": 15,
     "providers": [
       "aws",
       "google"
     ],
     "findings": {
-      "high": 3,
-      "medium": 2,
+      "high": 4,
+      "medium": 3,
       "low": 0
     },
     "skipped": 0,
@@ -21,8 +21,8 @@
       "capacity": 0,
       "change_safety": 100,
       "data_protection": 81,
-      "overall": 53,
-      "redundancy": 25
+      "overall": 45,
+      "redundancy": 20
     }
   },
   "stacks": [
@@ -56,6 +56,24 @@
       "ignored": 0,
       "score": {
         "capacity": null,
+        "change_safety": null,
+        "data_protection": null,
+        "overall": 0,
+        "redundancy": 0
+      }
+    },
+    {
+      "name": "gcp/cloud-dev/europe-west4/gke",
+      "resources_scanned": 2,
+      "findings": {
+        "high": 1,
+        "medium": 1,
+        "low": 0
+      },
+      "skipped": 0,
+      "ignored": 0,
+      "score": {
+        "capacity": 0,
         "change_safety": null,
         "data_protection": null,
         "overall": 0,
@@ -159,6 +177,36 @@
     },
     {
       "stack": "gcp/platform/europe-west4/gke",
+      "rule_id": "SPOF-GCP-008",
+      "severity": "medium",
+      "category": "capacity",
+      "provider": "google",
+      "resource": "google_container_node_pool.default",
+      "message": "Node pool has a fixed size of 1 node in total (node_count = 1 in its only zone). When that node fails or is upgraded, its workloads have nowhere to run.",
+      "remediation": "Keep the minimum size at two or more (node pool minimum across all zones, target_size or autoscaler min_replicas); for an instance group, also use google_compute_region_instance_group_manager instead of a zonal group",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_region_instance_group_manager",
+        "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_region_autoscaler",
+        "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/container_node_pool",
+        "https://cloud.google.com/compute/docs/instance-groups/regional-migs"
+      ]
+    },
+    {
+      "stack": "gcp/cloud-dev/europe-west4/gke",
+      "rule_id": "SPOF-GCP-005",
+      "severity": "high",
+      "category": "redundancy",
+      "provider": "google",
+      "resource": "google_container_cluster.sandbox",
+      "message": "GKE cluster is zonal: the control plane and, by default, the nodes are in the single zone europe-west4-a. An outage of that zone takes the cluster down.",
+      "remediation": "Set location to a region (for example europe-west1) instead of a zone; this replaces the cluster",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/container_cluster#location-1",
+        "https://cloud.google.com/kubernetes-engine/docs/concepts/regional-clusters"
+      ]
+    },
+    {
+      "stack": "gcp/cloud-dev/europe-west4/gke",
       "rule_id": "SPOF-GCP-008",
       "severity": "medium",
       "category": "capacity",

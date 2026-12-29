@@ -4,6 +4,7 @@ package engine
 
 import (
 	"sort"
+	"strings"
 
 	"github.com/cloudtech-engineering/spofcheck/internal/config"
 	"github.com/cloudtech-engineering/spofcheck/internal/plan"
@@ -14,7 +15,10 @@ import (
 // Finding is a failed check. Stack names the input it came from when several
 // files are scanned at once, and is empty otherwise.
 type Finding struct {
-	Stack    string
+	Stack string
+	// NonProd is the word in the stack name that marks it as a development
+	// or test environment ("dev", "test"), or empty.
+	NonProd  string
 	Rule     rules.Meta
 	Severity rules.Severity // after config overrides
 	Resource string
@@ -58,6 +62,7 @@ type TypeCount struct {
 // StackSummary is the result for one input of a multi-file scan.
 type StackSummary struct {
 	Name             string
+	NonProd          string // see Finding.NonProd
 	ResourcesScanned int
 	ResourcesChecked int
 	Passed           int
@@ -91,6 +96,38 @@ type Report struct {
 	Skipped   []Skipped
 	Ignored   []Ignored
 	Score     score.Score
+}
+
+// nonProdWords are the name parts that mark a development or test
+// environment. The list is short on purpose: a word such as "staging" or
+// "sandbox" means different things in different companies.
+var nonProdWords = map[string]bool{"dev": true, "development": true, "test": true, "tests": true, "testing": true}
+
+// NonProduction returns the word in a stack name that marks it as a
+// development or test environment, or "" when there is none. Only whole name
+// parts count: "cloud-dev/gke" matches, "devops/gke" does not.
+func NonProduction(stack string) string {
+	parts := strings.FieldsFunc(strings.ToLower(stack), func(r rune) bool {
+		return !(r >= 'a' && r <= 'z') && !(r >= '0' && r <= '9')
+	})
+	for _, p := range parts {
+		if nonProdWords[p] {
+			return p
+		}
+	}
+	return ""
+}
+
+// NonProdFindings returns the number of findings in development or test
+// stacks.
+func (r *Report) NonProdFindings() int {
+	n := 0
+	for _, f := range r.Findings {
+		if f.NonProd != "" {
+			n++
+		}
+	}
+	return n
 }
 
 // Count returns the number of findings with this severity.
@@ -174,6 +211,7 @@ func RunAll(inputs []Input, opt Options) *Report {
 		total.ResourcesChecked += rep.ResourcesChecked
 		total.Stacks = append(total.Stacks, StackSummary{
 			Name:             in.Stack,
+			NonProd:          NonProduction(in.Stack),
 			ResourcesScanned: rep.ResourcesScanned,
 			ResourcesChecked: rep.ResourcesChecked,
 			Passed:           passed,
@@ -197,6 +235,10 @@ func RunAll(inputs []Input, opt Options) *Report {
 			total.Providers = append(total.Providers, name)
 		}
 	}
+	// Production first. The order within each group is kept.
+	sort.SliceStable(total.Findings, func(i, j int) bool {
+		return total.Findings[i].NonProd == "" && total.Findings[j].NonProd != ""
+	})
 	total.Score = score.Compute(checks)
 	total.Checks = sortedTallies(tallies)
 	total.Types = sortedTypes(types)
@@ -330,7 +372,7 @@ func run(p *plan.Plan, stack string, opt Options) (*Report, []score.Check) {
 				}
 				tally.Failed++
 				checks = append(checks, score.Check{Category: meta.Category, Severity: sev, Passed: false})
-				rep.Findings = append(rep.Findings, Finding{Stack: stack, Rule: meta, Severity: sev, Resource: r.Address, Message: res.Message})
+				rep.Findings = append(rep.Findings, Finding{Stack: stack, NonProd: NonProduction(stack), Rule: meta, Severity: sev, Resource: r.Address, Message: res.Message})
 			}
 		}
 	}

@@ -158,8 +158,10 @@ func TestRunAll(t *testing.T) {
 		t.Errorf("%d resources, %d findings, want 14 and 8", rep.ResourcesScanned, len(rep.Findings))
 	}
 	// The same address in two stacks gives two findings, each with its stack,
-	// grouped by stack and sorted by severity within it.
-	if rep.Findings[0].Stack != "dev/db" || rep.Findings[4].Stack != "prod/db" || rep.Findings[0].Resource != rep.Findings[4].Resource {
+	// grouped by stack and sorted by severity within it. Production stacks
+	// come before development and test ones.
+	if rep.Findings[0].Stack != "prod/db" || rep.Findings[4].Stack != "dev/db" || rep.Findings[0].Resource != rep.Findings[4].Resource ||
+		rep.Findings[0].NonProd != "" || rep.Findings[4].NonProd != "dev" || rep.NonProdFindings() != 4 {
 		t.Errorf("findings are not grouped by stack: %+v", rep.Findings)
 	}
 	db := rep.Stacks[0]
@@ -182,5 +184,22 @@ func TestRunAll(t *testing.T) {
 	rep = RunAll([]Input{{Stack: "prod/db", Plan: testPlan()}, {Stack: "dev/db", Plan: testPlan()}}, Options{Rules: testRules(), Config: cfg})
 	if len(rep.Ignored) != 2 || rep.Ignored[0].Stack != "dev/db" {
 		t.Errorf("Ignored = %+v, want the two dev findings", rep.Ignored)
+	}
+}
+
+func TestNonProduction(t *testing.T) {
+	for stack, want := range map[string]string{
+		"providers/gcp/axoniq-cloud-dev/europe-west4/gke": "dev",
+		"gcp/axon-server-testing":                         "testing",
+		"aws/customcluster_test/eks":                      "test",
+		"aws/Dev/network":                                 "dev",
+		"gcp/axoniq-devops/europe-west4/gke":              "",
+		"gcp/platform/latest/contest":                     "",
+		"aws/prod/eu-central-1/network":                   "",
+		"":                                                "",
+	} {
+		if got := NonProduction(stack); got != want {
+			t.Errorf("NonProduction(%q) = %q, want %q", stack, got, want)
+		}
 	}
 }

@@ -62,6 +62,9 @@ func header(rep *engine.Report, opt Options) string {
 func summary(rep *engine.Report) string {
 	s := fmt.Sprintf("%s (%d high, %d medium, %d low)", plural(len(rep.Findings), "finding", "findings"),
 		rep.Count(rules.High), rep.Count(rules.Medium), rep.Count(rules.Low))
+	if n := rep.NonProdFindings(); n > 0 {
+		s += fmt.Sprintf(" · %d in dev or test stacks", n)
+	}
 	if n := len(rep.Skipped); n > 0 {
 		s += " · " + plural(n, "check skipped", "checks skipped")
 	}
@@ -106,6 +109,9 @@ func stackRows(rep *engine.Report) (rows []engine.StackSummary, clean, unchecked
 	}
 	sort.SliceStable(rows, func(i, j int) bool {
 		a, b := rows[i], rows[j]
+		if (a.NonProd == "") != (b.NonProd == "") {
+			return a.NonProd == ""
+		}
 		if a.High != b.High {
 			return a.High > b.High
 		}
@@ -141,6 +147,13 @@ func otherStacks(shown, clean, unchecked int) string {
 		lead = plural(clean+unchecked, "other stack", "other stacks")
 	}
 	return lead + " with no findings: " + strings.Join(parts, ", ") + "."
+}
+
+// nonProdNote is the "but" attached to findings in a development or test
+// stack: the risk is reported as it is, and the reader is told why it may be
+// acceptable there.
+func nonProdNote(word string) string {
+	return fmt.Sprintf("But: %q in the stack name suggests a development or test environment, where this may be a deliberate choice. If it is, record it under ignore in .spofcheck.yaml.", word)
 }
 
 func scoreText(p *int) string {
@@ -231,7 +244,13 @@ func renderText(w io.Writer, rep *engine.Report, opt Options) error {
 			current = f.Stack
 			st := stacks[f.Stack]
 			title := fmt.Sprintf("%s  (%s, score %s)", f.Stack, plural(st.ResourcesScanned, "resource", "resources"), scoreOutOf(st.Score.Overall))
-			fmt.Fprintf(&b, "%s\n%s\n\n", paint("1", title), strings.Repeat("-", len(title)))
+			fmt.Fprintf(&b, "%s\n%s\n", paint("1", title), strings.Repeat("-", len(title)))
+			if f.NonProd != "" {
+				for _, line := range wrap(nonProdNote(f.NonProd), textWidth) {
+					fmt.Fprintf(&b, "%s\n", line)
+				}
+			}
+			b.WriteString("\n")
 		}
 		label := fmt.Sprintf("%-8s", strings.ToUpper(f.Severity.String()))
 		fmt.Fprintf(&b, "%s%-13s %s\n", paint(sevColor[f.Severity], label), f.Rule.ID, f.Resource)
@@ -282,7 +301,11 @@ func renderText(w io.Writer, rep *engine.Report, opt Options) error {
 		if len(rows) > 0 {
 			b.WriteString("Stacks with findings or skipped checks:\n  SCORE  HIGH  MEDIUM  LOW  SKIPPED  STACK\n")
 			for _, st := range rows {
-				fmt.Fprintf(&b, "  %5s  %4d  %6d  %3d  %7d  %s\n", scoreText(st.Score.Overall), st.High, st.Medium, st.Low, st.Skipped, st.Name)
+				name := st.Name
+				if st.NonProd != "" {
+					name += "  (dev or test)"
+				}
+				fmt.Fprintf(&b, "  %5s  %4d  %6d  %3d  %7d  %s\n", scoreText(st.Score.Overall), st.High, st.Medium, st.Low, st.Skipped, name)
 			}
 		}
 		if other := otherStacks(len(rows), clean, unchecked); other != "" {
@@ -461,19 +484,30 @@ func renderMarkdown(w io.Writer, rep *engine.Report, opt Options) error {
 		b.WriteString("No findings.\n\n")
 	} else {
 		multi := rep.Stacks != nil
-		if multi {
-			b.WriteString("| Stack | Severity | Rule | Resource | What is wrong | Fix |\n|---|---|---|---|---|---|\n")
-		} else {
-			b.WriteString("| Severity | Rule | Resource | What is wrong | Fix |\n|---|---|---|---|---|\n")
-		}
-		for _, f := range rep.Findings {
+		table := func(findings []engine.Finding) {
 			if multi {
-				fmt.Fprintf(&b, "| %s ", mdEscape(f.Stack))
+				b.WriteString("| Stack | Severity | Rule | Resource | What is wrong | Fix |\n|---|---|---|---|---|---|\n")
+			} else {
+				b.WriteString("| Severity | Rule | Resource | What is wrong | Fix |\n|---|---|---|---|---|\n")
 			}
-			fmt.Fprintf(&b, "| %s | %s | `%s` | %s | %s |\n",
-				strings.ToUpper(f.Severity.String()), f.Rule.ID, f.Resource, mdEscape(f.Message), mdEscape(f.Rule.Remediation))
+			for _, f := range findings {
+				if multi {
+					fmt.Fprintf(&b, "| %s ", mdEscape(f.Stack))
+				}
+				fmt.Fprintf(&b, "| %s | %s | `%s` | %s | %s |\n",
+					strings.ToUpper(f.Severity.String()), f.Rule.ID, f.Resource, mdEscape(f.Message), mdEscape(f.Rule.Remediation))
+			}
+			b.WriteString("\n")
 		}
-		b.WriteString("\n")
+		// Findings are sorted with production first.
+		split := len(rep.Findings) - rep.NonProdFindings()
+		if split > 0 {
+			table(rep.Findings[:split])
+		}
+		if split < len(rep.Findings) {
+			b.WriteString("### Findings in dev or test stacks\n\nThese stacks have \"dev\" or \"test\" in their name. The risks are real, but in a development or test environment they may be a deliberate choice. If they are, record them under `ignore` in `.spofcheck.yaml`.\n\n")
+			table(rep.Findings[split:])
+		}
 	}
 
 	if len(rep.Checks) > 0 {
@@ -506,7 +540,11 @@ func renderMarkdown(w io.Writer, rep *engine.Report, opt Options) error {
 		if len(rows) > 0 {
 			b.WriteString("| Stack | Score | High | Medium | Low | Skipped |\n|---|---|---|---|---|---|\n")
 			for _, st := range rows {
-				fmt.Fprintf(&b, "| %s | %s | %d | %d | %d | %d |\n", mdEscape(st.Name), scoreText(st.Score.Overall), st.High, st.Medium, st.Low, st.Skipped)
+				name := mdEscape(st.Name)
+				if st.NonProd != "" {
+					name += " (dev or test)"
+				}
+				fmt.Fprintf(&b, "| %s | %s | %d | %d | %d | %d |\n", name, scoreText(st.Score.Overall), st.High, st.Medium, st.Low, st.Skipped)
 			}
 			b.WriteString("\n")
 		}

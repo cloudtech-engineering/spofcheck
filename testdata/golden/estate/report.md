@@ -1,10 +1,10 @@
 ## spofcheck report
 
-spofcheck test · 4 stacks · 13 resources · aws, google
+spofcheck test · 5 stacks · 15 resources · aws, google
 
-**5 findings (3 high, 2 medium, 0 low)**
+**7 findings (4 high, 3 medium, 0 low) · 2 in dev or test stacks**
 
-Checked 5 of 13 resources. The other 8 are of a type no rule covers; `spofcheck inventory` lists them.
+Checked 7 of 15 resources. The other 8 are of a type no rule covers; `spofcheck inventory` lists them.
 
 | Stack | Severity | Rule | Resource | What is wrong | Fix |
 |---|---|---|---|---|---|
@@ -13,6 +13,15 @@ Checked 5 of 13 resources. The other 8 are of a type no rule covers; `spofcheck 
 | gcp/platform/europe-west4/cloudsql | MEDIUM | SPOF-GCP-003 | `google_sql_database_instance.console` | Cloud SQL instance has backups but point-in-time recovery is off. A restore loses everything written since the last backup. | Set point_in_time_recovery_enabled = true (PostgreSQL, SQL Server) or binary_log_enabled = true (MySQL) in the backup_configuration block |
 | gcp/platform/europe-west4/gke | HIGH | SPOF-GCP-005 | `google_container_cluster.prod` | GKE cluster is zonal: the control plane and, by default, the nodes are in the single zone europe-west4-a. An outage of that zone takes the cluster down. | Set location to a region (for example europe-west1) instead of a zone; this replaces the cluster |
 | gcp/platform/europe-west4/gke | MEDIUM | SPOF-GCP-008 | `google_container_node_pool.default` | Node pool has a fixed size of 1 node in total (node_count = 1 in its only zone). When that node fails or is upgraded, its workloads have nowhere to run. | Keep the minimum size at two or more (node pool minimum across all zones, target_size or autoscaler min_replicas); for an instance group, also use google_compute_region_instance_group_manager instead of a zonal group |
+
+### Findings in dev or test stacks
+
+These stacks have "dev" or "test" in their name. The risks are real, but in a development or test environment they may be a deliberate choice. If they are, record them under `ignore` in `.spofcheck.yaml`.
+
+| Stack | Severity | Rule | Resource | What is wrong | Fix |
+|---|---|---|---|---|---|
+| gcp/cloud-dev/europe-west4/gke | HIGH | SPOF-GCP-005 | `google_container_cluster.sandbox` | GKE cluster is zonal: the control plane and, by default, the nodes are in the single zone europe-west4-a. An outage of that zone takes the cluster down. | Set location to a region (for example europe-west1) instead of a zone; this replaces the cluster |
+| gcp/cloud-dev/europe-west4/gke | MEDIUM | SPOF-GCP-008 | `google_container_node_pool.default` | Node pool has a fixed size of 1 node in total (node_count = 1 in its only zone). When that node fails or is upgraded, its workloads have nowhere to run. | Keep the minimum size at two or more (node pool minimum across all zones, target_size or autoscaler min_replicas); for an instance group, also use google_compute_region_instance_group_manager instead of a zonal group |
 
 ### What was checked
 
@@ -23,14 +32,14 @@ Checked 5 of 13 resources. The other 8 are of a type no rule covers; `spofcheck 
 | SPOF-GCP-002 | Cloud SQL instance has no automated backups | 2 | 0 | 0 |
 | SPOF-GCP-003 | Cloud SQL instance has no point-in-time recovery | 1 | 1 | 0 |
 | SPOF-GCP-004 | Cloud SQL instance can be destroyed by Terraform | 2 | 0 | 0 |
-| SPOF-GCP-005 | GKE cluster is zonal | 0 | 1 | 0 |
-| SPOF-GCP-008 | Instance group or node pool can be down to a single zone or a single instance | 0 | 1 | 0 |
+| SPOF-GCP-005 | GKE cluster is zonal | 0 | 2 | 0 |
+| SPOF-GCP-008 | Instance group or node pool can be down to a single zone or a single instance | 0 | 2 | 0 |
 
 ### Resilience score
 
 | Overall | Redundancy | Data protection | Change safety | Capacity |
 |---|---|---|---|---|
-| **53/100** | 25 | 81 | 100 | 0 |
+| **45/100** | 20 | 81 | 100 | 0 |
 
 ### Stacks
 
@@ -39,6 +48,7 @@ Checked 5 of 13 resources. The other 8 are of a type no rule covers; `spofcheck 
 | gcp/platform/europe-west4/cloudsql | 75 | 1 | 1 | 0 | 0 |
 | gcp/platform/europe-west4/gke | 0 | 1 | 1 | 0 | 0 |
 | aws/prod/eu-central-1/network | 0 | 1 | 0 | 0 | 0 |
+| gcp/cloud-dev/europe-west4/gke (dev or test) | 0 | 1 | 1 | 0 | 0 |
 
 1 other stack with no findings: 1 contains nothing spofcheck checks.
 

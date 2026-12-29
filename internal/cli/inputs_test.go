@@ -99,15 +99,16 @@ func TestScanDirectory(t *testing.T) {
 	want := []string{
 		"aws/dev/global/iam",
 		"aws/prod/eu-central-1/network",
+		"gcp/cloud-dev/europe-west4/gke",
 		"gcp/platform/europe-west4/cloudsql",
 		"gcp/platform/europe-west4/gke",
 	}
 	if diff := cmp.Diff(want, names); diff != "" {
 		t.Errorf("stacks: notes.json and .terraform must be passed over (-want +got):\n%s", diff)
 	}
-	got := map[string]string{}
+	got := map[string]bool{}
 	for _, f := range rep.Findings {
-		got[f.RuleID] = f.Stack
+		got[f.RuleID+" "+f.Stack] = true
 	}
 	// The cross-resource rules work on a state: links are followed by ID.
 	for rule, stack := range map[string]string{
@@ -115,8 +116,8 @@ func TestScanDirectory(t *testing.T) {
 		"SPOF-GCP-001": "gcp/platform/europe-west4/cloudsql",
 		"SPOF-GCP-008": "gcp/platform/europe-west4/gke",
 	} {
-		if got[rule] != stack {
-			t.Errorf("%s reported in stack %q, want %q", rule, got[rule], stack)
+		if !got[rule+" "+stack] {
+			t.Errorf("%s not reported in stack %q", rule, stack)
 		}
 	}
 }
@@ -197,13 +198,20 @@ func TestEstateReportIsNotARowPerStack(t *testing.T) {
 	for _, format := range []string{"text", "markdown"} {
 		_, out, _ := run(t, "scan", estateDir, "--format", format, "--fail-on", "none")
 		for _, want := range []string{
-			"Checked 5 of 13 resources.",
+			"Checked 7 of 15 resources.",
+			"7 findings (4 high, 3 medium, 0 low) · 2 in dev or test stacks",
+			"development or test environment",
+			"may be a deliberate choice",
 			"1 other stack with no findings: 1 contains nothing spofcheck checks.",
 			"SPOF-GCP-002",
 		} {
 			if !strings.Contains(strings.Join(strings.Fields(out), " "), want) {
 				t.Errorf("%s report lacks %q", format, want)
 			}
+		}
+		// Production comes before dev and test.
+		if strings.Index(out, "google_container_cluster.sandbox") < strings.Index(out, "google_container_cluster.prod") {
+			t.Errorf("%s report lists a dev finding before a production one", format)
 		}
 		// The IAM stack has nothing to check, so it gets no row of its own.
 		if strings.Contains(out, "aws/dev/global/iam") {
@@ -221,7 +229,7 @@ func TestInventory(t *testing.T) {
 	for _, want := range []string{
 		"2 google_sql_database_instance SPOF-GCP-001, SPOF-GCP-002, SPOF-GCP-003, SPOF-GCP-004",
 		"3 aws_subnet -",
-		"13 resources of 9 types. Rules cover 5 resources of 4 types.",
+		"15 resources of 9 types. Rules cover 7 resources of 4 types.",
 	} {
 		if !strings.Contains(flat, want) {
 			t.Errorf("inventory lacks %q in:\n%s", want, out)

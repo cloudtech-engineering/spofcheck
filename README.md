@@ -121,6 +121,8 @@ Binaries on the Releases page, Homebrew and a container image are planned for v0
 
 The report says how many resources the rules looked at, and lists each rule with how often it passed, failed or was skipped. "No findings" speaks only for the resources that were checked. For a scan of many projects, the stacks table shows the stacks with findings or skipped checks, worst first, and counts the rest in one line.
 
+A stack with `dev`, `development`, `test`, `tests` or `testing` as a part of its name is treated as a development or test environment. Its findings are reported in full, after the production ones, with a note that the choice may be deliberate there. Severity, score and exit code are not affected; use the `ignore` list to accept them.
+
 To see what a scan does not cover, list the resource types in your input and the rules that apply to each:
 
 ```bash
