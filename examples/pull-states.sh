@@ -28,6 +28,14 @@ TF="${TF:-terraform}"
 JOBS="${JOBS:-6}"
 ONLY="${ONLY:-}"
 
+# why prints the reason in a Terraform error log on one line: the first
+# "Error:" line, or failing that the first line with text in it.
+why() {
+  local text
+  text="$(sed -e 's/\x1b\[[0-9;]*m//g' -e 's/^[^[:alnum:]]*//' "$1" | grep -v '^[[:space:]]*$' || true)"
+  { echo "$text" | grep -m1 '^Error' || echo "$text" | head -n1; } | cut -c1-160
+}
+
 # Worker mode: pull the state of one project. Called by xargs below.
 if [ "${1:-}" = "--one" ]; then
   root="$2" out="$3" dir="$4"
@@ -35,13 +43,13 @@ if [ "${1:-}" = "--one" ]; then
   [ "$dir" = "$root" ] && rel="root"
   target="$out/$rel/terraform.tfstate"
   mkdir -p "$out/$rel"
-  if (cd "$dir" && "$TF" state pull > "$target" 2> "$out/$rel/error.log") && [ -s "$target" ]; then
+  if (cd "$dir" && "$TF" state pull -no-color > "$target" 2> "$out/$rel/error.log") && [ -s "$target" ]; then
     rm -f "$out/$rel/error.log"
     echo "ok       $rel"
   else
     rm -f "$target"
     if [ -s "$out/$rel/error.log" ]; then
-      echo "FAILED   $rel  ($(grep -m1 -v '^[[:space:]]*$' "$out/$rel/error.log" | cut -c1-100))"
+      echo "FAILED   $rel  ($(why "$out/$rel/error.log"))"
     else
       rm -f "$out/$rel/error.log"
       echo "empty    $rel"
@@ -58,11 +66,14 @@ mkdir -p "$out" && chmod 700 "$out"
 out="$(cd "$out" && pwd)"
 self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 
-# A project is a folder whose .tf files configure a backend or a provider.
-# Reusable modules do neither, so they are left out.
-projects="$(grep -rlE --include='*.tf' --exclude-dir=.terraform --exclude-dir=.git \
-  '^[[:space:]]*(backend|provider)[[:space:]]+"' "$root" 2>/dev/null \
-  | while read -r f; do dirname "$f"; done | sort -u | { grep -F -- "$ONLY" || true; })"
+# A project is a folder whose .tf files configure a backend (or HCP
+# Terraform), or that holds a local terraform.tfstate. Reusable modules have
+# neither, even when they declare a provider, so they are left out.
+projects="$({
+  grep -rlE --include='*.tf' --exclude-dir=.terraform --exclude-dir=.git \
+    '^[^#/]*(^|[[:space:]{])(backend[[:space:]]+"|cloud[[:space:]]*\{)' "$root" 2>/dev/null || true
+  find "$root" -name terraform.tfstate -not -path '*/.terraform/*' -not -path '*/.git/*' 2>/dev/null || true
+} | while read -r f; do dirname "$f"; done | sort -u | { grep -F -- "$ONLY" || true; })"
 [ -n "$projects" ] || { echo "No Terraform projects found under $root" >&2; exit 2; }
 echo "$(echo "$projects" | wc -l | tr -d ' ') projects under $root" >&2
 
@@ -74,7 +85,9 @@ mkdir -p "$TF_PLUGIN_CACHE_DIR"
 echo "$projects" | while read -r dir; do
   [ -d "$dir/.terraform" ] && continue
   echo "init     ${dir#"$root"/}" >&2
-  (cd "$dir" && "$TF" init -input=false >/dev/null 2>&1) || echo "         init failed, the pull below will say why" >&2
+  initlog="$(mktemp)"
+  (cd "$dir" && "$TF" init -input=false -no-color >"$initlog" 2>&1) || echo "         init failed: $(why "$initlog")" >&2
+  rm -f "$initlog"
 done
 
 # Step 2: read every state, in parallel.
@@ -82,6 +95,11 @@ export TF
 echo "$projects" | tr '\n' '\0' | xargs -0 -n1 -P "$JOBS" "$self" --one "$root" "$out" >&2
 
 echo >&2
+failed="$(find "$out" -name error.log | wc -l | tr -d ' ')"
+if [ "$failed" -gt 0 ]; then
+  echo "Projects that could not be read and are not in the report: $failed. The full errors:" >&2
+  echo "  find $out -name error.log" >&2
+fi
 echo "States written to $out" >&2
 if command -v spofcheck >/dev/null; then
   spofcheck scan "$out" --fail-on none
