@@ -5,7 +5,9 @@
 # For a repository with one Terraform project per folder. Each project already
 # knows where its state lives (any backend, any bucket, any account), so this
 # asks Terraform for it: `terraform state pull` in every project folder.
-# Nothing is planned, nothing is locked, nothing is changed.
+# Nothing is planned and no resource is changed. (For a project that has a
+# backend and no state yet, Terraform creates the empty state, as it does on
+# any command.)
 #
 # Terraform does the reading, with the credentials you already use.
 # spofcheck only sees the files this script writes.
@@ -93,6 +95,28 @@ done
 # Step 2: read every state, in parallel.
 export TF
 echo "$projects" | tr '\n' '\0' | xargs -0 -n1 -P "$JOBS" "$self" --one "$root" "$out" >&2
+
+# Step 3: a project whose .terraform folder is out of date (backend, modules
+# or providers changed since the last init) fails with a request to run init.
+# Do that, one at a time, and read those projects again.
+stale="$(grep -rlE --include=error.log 'terraform init|tofu init|not installed' "$out" 2>/dev/null || true)"
+if [ -n "$stale" ]; then
+  echo >&2
+  echo "$stale" | while read -r log; do
+    rel="$(dirname "${log#"$out"/}")"
+    dir="$root/$rel"
+    [ "$rel" = "root" ] && dir="$root"
+    echo "init     $rel" >&2
+    initlog="$(mktemp)"
+    if (cd "$dir" && "$TF" init -input=false -no-color >"$initlog" 2>&1); then
+      "$self" --one "$root" "$out" "$dir" >&2
+    else
+      echo "FAILED   $rel  (init: $(why "$initlog"))" >&2
+      cp "$initlog" "$log"
+    fi
+    rm -f "$initlog"
+  done
+fi
 
 echo >&2
 failed="$(find "$out" -name error.log | wc -l | tr -d ' ')"
