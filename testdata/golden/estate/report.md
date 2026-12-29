@@ -34,21 +34,22 @@ These stacks have "dev" or "test" in their name. The risks are real, but in a de
 | SPOF-GCP-004 | Cloud SQL instance can be destroyed by Terraform | 2 | 0 | 0 |
 | SPOF-GCP-005 | GKE cluster is zonal | 0 | 2 | 0 |
 | SPOF-GCP-008 | Instance group or node pool can be down to a single zone or a single instance | 0 | 2 | 0 |
+| SPOF-GCP-012 | Node pool does not repair failed nodes | 2 | 0 | 0 |
 
 ### Resilience score
 
 | Overall | Redundancy | Data protection | Change safety | Capacity |
 |---|---|---|---|---|
-| **45/100** | 20 | 81 | 100 | 0 |
+| **51/100** | 20 | 81 | 100 | 50 |
 
 ### Stacks
 
 | Stack | Score | High | Medium | Low | Skipped |
 |---|---|---|---|---|---|
 | gcp/platform/europe-west4/cloudsql | 75 | 1 | 1 | 0 | 0 |
-| gcp/platform/europe-west4/gke | 0 | 1 | 1 | 0 | 0 |
+| gcp/platform/europe-west4/gke | 27 | 1 | 1 | 0 | 0 |
 | aws/prod/eu-central-1/network | 0 | 1 | 0 | 0 | 0 |
-| gcp/cloud-dev/europe-west4/gke (dev or test) | 0 | 1 | 1 | 0 | 0 |
+| gcp/cloud-dev/europe-west4/gke (dev or test) | 27 | 1 | 1 | 0 | 0 |
 
 1 other stack with no findings: 1 contains nothing spofcheck checks.
 

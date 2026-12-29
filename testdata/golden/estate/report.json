@@ -18,10 +18,10 @@
     "skipped": 0,
     "ignored": 0,
     "score": {
-      "capacity": 0,
+      "capacity": 50,
       "change_safety": 100,
       "data_protection": 81,
-      "overall": 45,
+      "overall": 51,
       "redundancy": 20
     }
   },
@@ -73,10 +73,10 @@
       "skipped": 0,
       "ignored": 0,
       "score": {
-        "capacity": 0,
+        "capacity": 50,
         "change_safety": null,
         "data_protection": null,
-        "overall": 0,
+        "overall": 27,
         "redundancy": 0
       }
     },
@@ -109,10 +109,10 @@
       "skipped": 0,
       "ignored": 0,
       "score": {
-        "capacity": 0,
+        "capacity": 50,
         "change_safety": null,
         "data_protection": null,
-        "overall": 0,
+        "overall": 27,
         "redundancy": 0
       }
     }

@@ -25,8 +25,8 @@ MEDIUM  SPOF-GCP-003  google_sql_database_instance.console
         Fix: set point_in_time_recovery_enabled = true (PostgreSQL, SQL Server) or
              binary_log_enabled = true (MySQL) in the backup_configuration block
 
-gcp/platform/europe-west4/gke  (2 resources, score 0/100)
----------------------------------------------------------
+gcp/platform/europe-west4/gke  (2 resources, score 27/100)
+----------------------------------------------------------
 
 HIGH    SPOF-GCP-005  google_container_cluster.prod
         GKE cluster is zonal: the control plane and, by default, the nodes are in the single zone
@@ -41,8 +41,8 @@ MEDIUM  SPOF-GCP-008  google_container_node_pool.default
              or autoscaler min_replicas); for an instance group, also use
              google_compute_region_instance_group_manager instead of a zonal group
 
-gcp/cloud-dev/europe-west4/gke  (2 resources, score 0/100)
-----------------------------------------------------------
+gcp/cloud-dev/europe-west4/gke  (2 resources, score 27/100)
+-----------------------------------------------------------
 But: "dev" in the stack name suggests a development or test environment, where this may be a
 deliberate choice. If it is, record it under ignore in .spofcheck.yaml.
 
@@ -68,18 +68,19 @@ What was checked:
   SPOF-GCP-004        2       0        0  Cloud SQL instance can be destroyed by Terraform
   SPOF-GCP-005        0       2        0  GKE cluster is zonal
   SPOF-GCP-008        0       2        0  Instance group or node pool can be down to a single zone or a single instance
+  SPOF-GCP-012        2       0        0  Node pool does not repair failed nodes
 
 Stacks with findings or skipped checks:
   SCORE  HIGH  MEDIUM  LOW  SKIPPED  STACK
      75     1       1    0        0  gcp/platform/europe-west4/cloudsql
-      0     1       1    0        0  gcp/platform/europe-west4/gke
+     27     1       1    0        0  gcp/platform/europe-west4/gke
       0     1       0    0        0  aws/prod/eu-central-1/network
-      0     1       1    0        0  gcp/cloud-dev/europe-west4/gke  (dev or test)
+     27     1       1    0        0  gcp/cloud-dev/europe-west4/gke  (dev or test)
 1 other stack with no findings: 1 contains nothing spofcheck checks.
 
-Resilience score: 45/100
+Resilience score: 51/100
   Redundancy       20   Data protection  81
-  Change safety    100  Capacity         0
+  Change safety    100  Capacity         50
 
 7 findings (4 high, 3 medium, 0 low) · 2 in dev or test stacks
 

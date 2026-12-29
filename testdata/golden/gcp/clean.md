@@ -23,6 +23,7 @@ No findings.
 | SPOF-GCP-009 | Persistent disk has no snapshot schedule | 1 | 0 | 0 |
 | SPOF-GCP-010 | Virtual machine is preemptible or is not restarted after a failure | 2 | 0 | 0 |
 | SPOF-GCP-011 | Virtual machines run in a single zone | 2 | 0 | 0 |
+| SPOF-GCP-012 | Node pool does not repair failed nodes | 2 | 0 | 0 |
 
 ### Resilience score
 

@@ -2,7 +2,7 @@
 
 spofcheck test · 25 resources · google
 
-**14 findings (4 high, 10 medium, 0 low) · 9 checks skipped**
+**15 findings (4 high, 11 medium, 0 low) · 9 checks skipped**
 
 Checked 23 of 25 resources. The other 2 are of a type no rule covers; `spofcheck inventory` lists them.
 
@@ -22,6 +22,7 @@ Checked 23 of 25 resources. The other 2 are of a type no rule covers; `spofcheck
 | MEDIUM | SPOF-GCP-010 | `google_compute_instance.bastion` | Virtual machine is preemptible (scheduling.preemptible = true). Compute Engine can stop it at any moment, and nothing recreates a machine that is not in a managed instance group. | In the scheduling block set automatic_restart = true and do not use preemptible or the SPOT provisioning model, or run the workload in a managed instance group |
 | MEDIUM | SPOF-GCP-011 | `google_compute_instance.bastion` | All 2 virtual machines in this Terraform project are in the zone europe-west1-b. An outage of that zone stops all of them at once. | Spread the virtual machines over two or more zones, or run them in a regional managed instance group (google_compute_region_instance_group_manager) |
 | MEDIUM | SPOF-GCP-011 | `google_compute_instance.runner` | All 2 virtual machines in this Terraform project are in the zone europe-west1-b. An outage of that zone stops all of them at once. | Spread the virtual machines over two or more zones, or run them in a regional managed instance group (google_compute_region_instance_group_manager) |
+| MEDIUM | SPOF-GCP-012 | `google_container_node_pool.edge` | Node pool has auto-repair off (management.auto_repair = false). A node that stops working is not replaced, so the pool runs short until someone notices. | Set auto_repair = true in the management block of the node pool |
 
 ### What was checked
 
@@ -38,12 +39,13 @@ Checked 23 of 25 resources. The other 2 are of a type no rule covers; `spofcheck
 | SPOF-GCP-009 | Persistent disk has no snapshot schedule | 1 | 1 | 0 |
 | SPOF-GCP-010 | Virtual machine is preemptible or is not restarted after a failure | 1 | 1 | 0 |
 | SPOF-GCP-011 | Virtual machines run in a single zone | 0 | 2 | 0 |
+| SPOF-GCP-012 | Node pool does not repair failed nodes | 2 | 1 | 0 |
 
 ### Resilience score
 
 | Overall | Redundancy | Data protection | Change safety | Capacity |
 |---|---|---|---|---|
-| **56/100** | 49 | 58 | 80 | 50 |
+| **57/100** | 49 | 58 | 80 | 56 |
 
 ### Skipped
 

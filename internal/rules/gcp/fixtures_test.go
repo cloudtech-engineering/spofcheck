@@ -48,8 +48,8 @@ func gcpRuleIDs(t *testing.T) []string {
 			ids = append(ids, rule.Meta().ID)
 		}
 	}
-	if len(ids) != 11 {
-		t.Fatalf("expected 11 Google rules, got %d: %v", len(ids), ids)
+	if len(ids) != 12 {
+		t.Fatalf("expected 12 Google rules, got %d: %v", len(ids), ids)
 	}
 	return ids
 }
@@ -127,6 +127,9 @@ func TestFixtureMixed(t *testing.T) {
 		"SPOF-GCP-010 google_compute_instance.runner":                     rules.Pass,
 		"SPOF-GCP-011 google_compute_instance.bastion":                    rules.Fail,
 		"SPOF-GCP-011 google_compute_instance.runner":                     rules.Fail,
+		"SPOF-GCP-012 google_container_node_pool.edge":                    rules.Fail,
+		"SPOF-GCP-012 module.gke.google_container_node_pool.batch":        rules.Pass,
+		"SPOF-GCP-012 module.gke.google_container_node_pool.general":      rules.Pass,
 	}
 	got := map[string]rules.Status{}
 	for _, o := range outs {

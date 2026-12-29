@@ -86,6 +86,11 @@ MEDIUM  SPOF-GCP-011  google_compute_instance.runner
         Fix: spread the virtual machines over two or more zones, or run them in a regional managed
              instance group (google_compute_region_instance_group_manager)
 
+MEDIUM  SPOF-GCP-012  google_container_node_pool.edge
+        Node pool has auto-repair off (management.auto_repair = false). A node that stops working is
+        not replaced, so the pool runs short until someone notices.
+        Fix: set auto_repair = true in the management block of the node pool
+
 Skipped (could not be decided from this file):
   SPOF-GCP-001  google_sql_database_instance.orders_replica
         read replica of orders
@@ -119,11 +124,12 @@ What was checked:
   SPOF-GCP-009        1       1        0  Persistent disk has no snapshot schedule
   SPOF-GCP-010        1       1        0  Virtual machine is preemptible or is not restarted after a failure
   SPOF-GCP-011        0       2        0  Virtual machines run in a single zone
+  SPOF-GCP-012        2       1        0  Node pool does not repair failed nodes
 
-Resilience score: 56/100
+Resilience score: 57/100
   Redundancy       49   Data protection  58
-  Change safety    80   Capacity         50
+  Change safety    80   Capacity         56
 
-14 findings (4 high, 10 medium, 0 low) · 9 checks skipped
+15 findings (4 high, 11 medium, 0 low) · 9 checks skipped
 
 Need a deeper review? Cloudtech Engineering runs resilience reviews: https://cloudtech.engineering/spofcheck/

@@ -70,6 +70,7 @@ The first scan of a real Google Cloud estate (2026-12-29) judged 27 of 1634 reso
 | SPOF-GCP-009 | Medium | D | `google_compute_disk` | `resource_policies` is empty and no `google_compute_disk_resource_policy_attachment` in the plan names the disk (by reference, or by name and zone). On a new disk `resource_policies` is computed: when it is unknown and not written in the configuration, the attachments decide. Skip when an attachment's disk cannot be resolved. | X |
 | SPOF-GCP-010 | Medium | R | `google_compute_instance` | In the `scheduling` block: `provisioning_model` is `SPOT`, or `preemptible` is true, or `automatic_restart` is false. An absent block passes (defaults: not preemptible, restart on). An unknown block is skipped. A `google_compute_instance` resource is by definition not managed by an instance group. | |
 | SPOF-GCP-011 | Medium | R | `google_compute_instance` | Every `google_compute_instance` of the plan or state is in the same `zone`, including the case of a single machine. Passes when the machines span two or more zones. Skip when the machine's own zone is unknown or absent (the provider default is not in the plan), or when the known zones are all the same and another machine's zone is unknown. Machines of different stacks are never compared. | X |
+| SPOF-GCP-012 | Medium | C | `google_container_node_pool` | `management.auto_repair` is false. An absent `management` block passes ("Enabled by default"). An unknown block, as on a node pool being created without one, is skipped. | |
 
 ### Equivalence across clouds
 

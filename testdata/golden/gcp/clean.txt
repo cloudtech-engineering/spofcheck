@@ -17,6 +17,7 @@ What was checked:
   SPOF-GCP-009        1       0        0  Persistent disk has no snapshot schedule
   SPOF-GCP-010        2       0        0  Virtual machine is preemptible or is not restarted after a failure
   SPOF-GCP-011        2       0        0  Virtual machines run in a single zone
+  SPOF-GCP-012        2       0        0  Node pool does not repair failed nodes
 
 Resilience score: 100/100
   Redundancy       100  Data protection  100
