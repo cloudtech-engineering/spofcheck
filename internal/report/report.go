@@ -173,6 +173,36 @@ func grouped(findings []engine.Finding) []group {
 	return out
 }
 
+// skipGroup is a run of skipped checks of one stack with the same rule and
+// reason, printed once like a group of findings.
+type skipGroup struct {
+	engine.Skipped
+	Resources []string
+}
+
+func groupedSkips(skips []engine.Skipped) []skipGroup {
+	var out []skipGroup
+	for _, s := range skips {
+		if n := len(out); n > 0 {
+			last := &out[n-1]
+			if last.Stack == s.Stack && last.RuleID == s.RuleID && last.Reason == s.Reason {
+				last.Resources = append(last.Resources, s.Resource)
+				continue
+			}
+		}
+		out = append(out, skipGroup{Skipped: s, Resources: []string{s.Resource}})
+	}
+	return out
+}
+
+// skippedFrom names the input in the heading of the skipped checks.
+func skippedFrom(rep *engine.Report) string {
+	if rep.Stacks != nil {
+		return "these files"
+	}
+	return "this file"
+}
+
 // nonProdNote is the "but" attached to findings in a development or test
 // stack: the risk is reported as it is, and the reader is told why it may be
 // acceptable there.
@@ -309,9 +339,16 @@ func renderText(w io.Writer, rep *engine.Report, opt Options) error {
 	}
 
 	if len(rep.Skipped) > 0 {
-		b.WriteString("Skipped (could not be decided from this file):\n")
-		for _, s := range rep.Skipped {
-			fmt.Fprintf(&b, "  %-13s %s%s\n", s.RuleID, s.Resource, inStack(s.Stack))
+		fmt.Fprintf(&b, "Skipped (could not be decided from %s):\n", skippedFrom(rep))
+		for _, s := range groupedSkips(rep.Skipped) {
+			if len(s.Resources) == 1 {
+				fmt.Fprintf(&b, "  %-13s %s%s\n", s.RuleID, s.Resource, inStack(s.Stack))
+			} else {
+				fmt.Fprintf(&b, "  %-13s %d resources, the same reason for each:%s\n", s.RuleID, len(s.Resources), inStack(s.Stack))
+				for _, addr := range s.Resources {
+					fmt.Fprintf(&b, "%s  %s\n", indent, addr)
+				}
+			}
 			for _, line := range wrap(s.Reason, textWidth) {
 				fmt.Fprintf(&b, "%s%s\n", indent, line)
 			}
@@ -596,9 +633,9 @@ func renderMarkdown(w io.Writer, rep *engine.Report, opt Options) error {
 		b.WriteString("\n")
 	}
 	if len(rep.Skipped) > 0 {
-		b.WriteString("### Skipped\n\nChecks that could not be decided from this file.\n\n| Rule | Resource | Reason |\n|---|---|---|\n")
-		for _, s := range rep.Skipped {
-			fmt.Fprintf(&b, "| %s | `%s`%s | %s |\n", s.RuleID, s.Resource, mdEscape(inStack(s.Stack)), mdEscape(s.Reason))
+		fmt.Fprintf(&b, "### Skipped\n\nChecks that could not be decided from %s.\n\n| Rule | Resource | Reason |\n|---|---|---|\n", skippedFrom(rep))
+		for _, s := range groupedSkips(rep.Skipped) {
+			fmt.Fprintf(&b, "| %s | `%s`%s | %s |\n", s.RuleID, strings.Join(s.Resources, "`<br>`"), mdEscape(inStack(s.Stack)), mdEscape(s.Reason))
 		}
 		b.WriteString("\n")
 	}

@@ -389,3 +389,32 @@ func TestIdenticalFindingsAreGrouped(t *testing.T) {
 		t.Errorf("JSON has %d SPOF-GCP-011 findings, want 2", n)
 	}
 }
+
+func TestIdenticalSkipsAreGrouped(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "prod", "cluster")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	instance := func(i int) string {
+		return fmt.Sprintf(`{"index_key":%d,"attributes":{"id":"db/node-%d","metadata":[{"name":"node-%d","namespace":"db"}],"spec":[{"replicas":"1"}]}}`, i, i, i)
+	}
+	state := `{"version":4,"terraform_version":"1.9.0","serial":1,"lineage":"x","outputs":{},"resources":[{"mode":"managed","type":"kubernetes_stateful_set","name":"node","provider":"provider[\"registry.terraform.io/hashicorp/kubernetes\"]","instances":[` +
+		instance(0) + "," + instance(1) + "," + instance(2) + `]}]}`
+	if err := os.WriteFile(filepath.Join(dir, "terraform.tfstate"), []byte(state), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	root := filepath.Dir(filepath.Dir(dir))
+
+	_, text, _ := run(t, "scan", root, "--fail-on", "none")
+	want := "Skipped (could not be decided from these files):\n  SPOF-K8S-001  3 resources, the same reason for each:  [prod/cluster]\n          kubernetes_stateful_set.node[0]\n          kubernetes_stateful_set.node[1]\n          kubernetes_stateful_set.node[2]\n        one of 3 instances"
+	if !strings.Contains(text, want) {
+		t.Errorf("text report does not group the three skipped checks:\n%s", text)
+	}
+	_, md, _ := run(t, "scan", root, "--fail-on", "none", "--format", "markdown")
+	if !strings.Contains(md, "| SPOF-K8S-001 | `kubernetes_stateful_set.node[0]`<br>`kubernetes_stateful_set.node[1]`<br>`kubernetes_stateful_set.node[2]`  [prod/cluster] | one of 3 instances") {
+		t.Errorf("markdown report does not group the three skipped checks:\n%s", md)
+	}
+	if !strings.Contains(text, "3 checks skipped") {
+		t.Errorf("summary line does not count each skipped check:\n%s", text)
+	}
+}
