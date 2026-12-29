@@ -4,6 +4,8 @@ spofcheck test · 20 resources · google
 
 **10 findings (4 high, 6 medium, 0 low) · 9 checks skipped**
 
+Checked 19 of 20 resources. The other 1 is of a type no rule covers; `spofcheck inventory` lists them.
+
 | Severity | Rule | Resource | What is wrong | Fix |
 |---|---|---|---|---|
 | HIGH | SPOF-GCP-001 | `google_sql_database_instance.orders` | Cloud SQL instance is zonal, with no standby in another zone. A zone outage takes the database down. | Set availability_type = "REGIONAL" in the settings block |
@@ -13,9 +15,22 @@ spofcheck test · 20 resources · google
 | MEDIUM | SPOF-GCP-003 | `google_sql_database_instance.orders` | Cloud SQL instance has backups but point-in-time recovery is off. A restore loses everything written since the last backup. | Set point_in_time_recovery_enabled = true (PostgreSQL, SQL Server) or binary_log_enabled = true (MySQL) in the backup_configuration block |
 | MEDIUM | SPOF-GCP-004 | `google_sql_database_instance.orders` | Cloud SQL instance has deletion_protection set to false. One terraform destroy or forced replacement deletes it. | Set deletion_protection = true, or remove the line |
 | MEDIUM | SPOF-GCP-007 | `google_storage_bucket.uploads` | Bucket has soft delete disabled (retention_duration_seconds = 0) and object versioning off. A deleted or overwritten object cannot be restored. | Add a versioning block with enabled = true, or remove retention_duration_seconds = 0 from soft_delete_policy |
-| MEDIUM | SPOF-GCP-008 | `google_compute_instance_group_manager.worker` | Managed instance group is zonal: every instance is in one zone. A zone outage removes all of them at once. | Use google_compute_region_instance_group_manager instead of a zonal group, and keep the minimum size (target_size, autoscaler min_replicas, or node pool minimum across all zones) at two or more |
-| MEDIUM | SPOF-GCP-008 | `google_compute_region_instance_group_manager.web` | Regional managed instance group has a fixed size of 1 instance (target_size = 1) and no autoscaler. One instance failure leaves no capacity. | Use google_compute_region_instance_group_manager instead of a zonal group, and keep the minimum size (target_size, autoscaler min_replicas, or node pool minimum across all zones) at two or more |
-| MEDIUM | SPOF-GCP-008 | `module.gke.google_container_node_pool.batch` | Node pool can be scaled in to 0 nodes in total (autoscaling.min_node_count = 0 per zone). When that node fails or is upgraded, its workloads have nowhere to run. | Use google_compute_region_instance_group_manager instead of a zonal group, and keep the minimum size (target_size, autoscaler min_replicas, or node pool minimum across all zones) at two or more |
+| MEDIUM | SPOF-GCP-008 | `google_compute_instance_group_manager.worker` | Managed instance group is zonal: every instance is in one zone. A zone outage removes all of them at once. | Keep the minimum size at two or more (node pool minimum across all zones, target_size or autoscaler min_replicas); for an instance group, also use google_compute_region_instance_group_manager instead of a zonal group |
+| MEDIUM | SPOF-GCP-008 | `google_compute_region_instance_group_manager.web` | Regional managed instance group has a fixed size of 1 instance (target_size = 1) and no autoscaler. One instance failure leaves no capacity. | Keep the minimum size at two or more (node pool minimum across all zones, target_size or autoscaler min_replicas); for an instance group, also use google_compute_region_instance_group_manager instead of a zonal group |
+| MEDIUM | SPOF-GCP-008 | `module.gke.google_container_node_pool.batch` | Node pool can be scaled in to 0 nodes in total (autoscaling.min_node_count = 0 per zone). When that node fails or is upgraded, its workloads have nowhere to run. | Keep the minimum size at two or more (node pool minimum across all zones, target_size or autoscaler min_replicas); for an instance group, also use google_compute_region_instance_group_manager instead of a zonal group |
+
+### What was checked
+
+| Rule | Check | Passed | Failed | Skipped |
+|---|---|---|---|---|
+| SPOF-GCP-001 | Cloud SQL instance is not highly available | 2 | 1 | 2 |
+| SPOF-GCP-002 | Cloud SQL instance has no automated backups | 2 | 1 | 2 |
+| SPOF-GCP-003 | Cloud SQL instance has no point-in-time recovery | 1 | 1 | 3 |
+| SPOF-GCP-004 | Cloud SQL instance can be destroyed by Terraform | 4 | 1 | 0 |
+| SPOF-GCP-005 | GKE cluster is zonal | 1 | 1 | 0 |
+| SPOF-GCP-006 | Memorystore for Redis instance has no replica | 1 | 1 | 0 |
+| SPOF-GCP-007 | Storage bucket has neither versioning nor soft delete | 1 | 1 | 1 |
+| SPOF-GCP-008 | Instance group or node pool can be down to a single zone or a single instance | 3 | 3 | 1 |
 
 ### Resilience score
 

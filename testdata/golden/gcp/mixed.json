@@ -124,7 +124,7 @@
       "provider": "google",
       "resource": "google_compute_instance_group_manager.worker",
       "message": "Managed instance group is zonal: every instance is in one zone. A zone outage removes all of them at once.",
-      "remediation": "Use google_compute_region_instance_group_manager instead of a zonal group, and keep the minimum size (target_size, autoscaler min_replicas, or node pool minimum across all zones) at two or more",
+      "remediation": "Keep the minimum size at two or more (node pool minimum across all zones, target_size or autoscaler min_replicas); for an instance group, also use google_compute_region_instance_group_manager instead of a zonal group",
       "references": [
         "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_region_instance_group_manager",
         "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_region_autoscaler",
@@ -139,7 +139,7 @@
       "provider": "google",
       "resource": "google_compute_region_instance_group_manager.web",
       "message": "Regional managed instance group has a fixed size of 1 instance (target_size = 1) and no autoscaler. One instance failure leaves no capacity.",
-      "remediation": "Use google_compute_region_instance_group_manager instead of a zonal group, and keep the minimum size (target_size, autoscaler min_replicas, or node pool minimum across all zones) at two or more",
+      "remediation": "Keep the minimum size at two or more (node pool minimum across all zones, target_size or autoscaler min_replicas); for an instance group, also use google_compute_region_instance_group_manager instead of a zonal group",
       "references": [
         "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_region_instance_group_manager",
         "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_region_autoscaler",
@@ -154,7 +154,7 @@
       "provider": "google",
       "resource": "module.gke.google_container_node_pool.batch",
       "message": "Node pool can be scaled in to 0 nodes in total (autoscaling.min_node_count = 0 per zone). When that node fails or is upgraded, its workloads have nowhere to run.",
-      "remediation": "Use google_compute_region_instance_group_manager instead of a zonal group, and keep the minimum size (target_size, autoscaler min_replicas, or node pool minimum across all zones) at two or more",
+      "remediation": "Keep the minimum size at two or more (node pool minimum across all zones, target_size or autoscaler min_replicas); for an instance group, also use google_compute_region_instance_group_manager instead of a zonal group",
       "references": [
         "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_region_instance_group_manager",
         "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_region_autoscaler",

@@ -165,7 +165,7 @@
       "provider": "google",
       "resource": "google_container_node_pool.default",
       "message": "Node pool has a fixed size of 1 node in total (node_count = 1 in its only zone). When that node fails or is upgraded, its workloads have nowhere to run.",
-      "remediation": "Use google_compute_region_instance_group_manager instead of a zonal group, and keep the minimum size (target_size, autoscaler min_replicas, or node pool minimum across all zones) at two or more",
+      "remediation": "Keep the minimum size at two or more (node pool minimum across all zones, target_size or autoscaler min_replicas); for an instance group, also use google_compute_region_instance_group_manager instead of a zonal group",
       "references": [
         "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_region_instance_group_manager",
         "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_region_autoscaler",

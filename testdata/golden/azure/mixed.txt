@@ -1,4 +1,6 @@
 spofcheck test · 12 resources · azurerm
+Checked 11 of 12 resources. The other 1 is of a type no rule covers; `spofcheck inventory`
+lists them.
 
 HIGH    SPOF-AZ-002   azurerm_linux_virtual_machine_scale_set.web
         Scale set uses 1 availability zone. An outage of that zone stops every instance at once.
@@ -50,6 +52,17 @@ Skipped (could not be decided from this file):
         zones is unknown until apply
   SPOF-AZ-006   azurerm_storage_account.assets
         blob_properties.versioning_enabled is unknown until apply
+
+What was checked:
+  RULE           PASSED  FAILED  SKIPPED  CHECK
+  SPOF-AZ-001         2       1        0  Virtual machine has no availability zone, availability set or scale set
+  SPOF-AZ-002         0       1        1  Scale set is not spread across availability zones
+  SPOF-AZ-003         1       1        0  Flexible server has no zone-redundant high availability
+  SPOF-AZ-004         1       1        0  Flexible server backups are not geo-redundant
+  SPOF-AZ-005         1       1        0  Storage account is locally redundant
+  SPOF-AZ-006         0       1        1  Storage account has neither blob versioning nor blob soft delete
+  SPOF-AZ-007         0       1        0  Key Vault has no purge protection
+  SPOF-AZ-008         0       1        0  AKS cluster can run on one zone, one node or without an uptime SLA
 
 Resilience score: 36/100
   Redundancy       47   Data protection  33

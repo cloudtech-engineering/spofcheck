@@ -192,3 +192,49 @@ func TestEstateOutputHasNoSecrets(t *testing.T) {
 		}
 	}
 }
+
+func TestEstateReportIsNotARowPerStack(t *testing.T) {
+	for _, format := range []string{"text", "markdown"} {
+		_, out, _ := run(t, "scan", estateDir, "--format", format, "--fail-on", "none")
+		for _, want := range []string{
+			"Checked 5 of 13 resources.",
+			"1 other stack with no findings: 1 contains nothing spofcheck checks.",
+			"SPOF-GCP-002",
+		} {
+			if !strings.Contains(strings.Join(strings.Fields(out), " "), want) {
+				t.Errorf("%s report lacks %q", format, want)
+			}
+		}
+		// The IAM stack has nothing to check, so it gets no row of its own.
+		if strings.Contains(out, "aws/dev/global/iam") {
+			t.Errorf("%s report lists a stack that nothing applied to", format)
+		}
+	}
+}
+
+func TestInventory(t *testing.T) {
+	code, out, errOut := run(t, "inventory", estateDir)
+	if code != ExitOK {
+		t.Fatalf("exit %d: %s", code, errOut)
+	}
+	flat := strings.Join(strings.Fields(out), " ")
+	for _, want := range []string{
+		"2 google_sql_database_instance SPOF-GCP-001, SPOF-GCP-002, SPOF-GCP-003, SPOF-GCP-004",
+		"3 aws_subnet -",
+		"13 resources of 9 types. Rules cover 5 resources of 4 types.",
+	} {
+		if !strings.Contains(flat, want) {
+			t.Errorf("inventory lacks %q in:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "FIXTURE-SECRET") || strings.Contains(out, ".console") {
+		t.Errorf("inventory prints more than type names and counts:\n%s", out)
+	}
+	// Covered types come before the others.
+	if strings.Index(out, "google_container_node_pool") > strings.Index(out, "aws_subnet") {
+		t.Errorf("covered types should be listed first:\n%s", out)
+	}
+	if code, _, _ := run(t, "inventory"); code != ExitError {
+		t.Errorf("inventory without a path: exit %d, want 2", code)
+	}
+}

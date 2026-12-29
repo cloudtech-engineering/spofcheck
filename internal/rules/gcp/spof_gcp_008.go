@@ -17,7 +17,7 @@ func init() {
 			Provider:    "google",
 			Resources:   []string{zonalMIG, regionalMIG, gkeNodePool},
 			Rationale:   "A group whose instances are all in one zone disappears with that zone. A group or node pool that can shrink to one instance has no spare capacity when that instance fails or is replaced during an upgrade.",
-			Remediation: "Use google_compute_region_instance_group_manager instead of a zonal group, and keep the minimum size (target_size, autoscaler min_replicas, or node pool minimum across all zones) at two or more",
+			Remediation: "Keep the minimum size at two or more (node pool minimum across all zones, target_size or autoscaler min_replicas); for an instance group, also use google_compute_region_instance_group_manager instead of a zonal group",
 			References: []string{
 				docsBase + "compute_region_instance_group_manager",
 				docsBase + "compute_region_autoscaler",

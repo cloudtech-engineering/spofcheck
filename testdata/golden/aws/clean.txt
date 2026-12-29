@@ -1,6 +1,19 @@
 spofcheck test · 22 resources · aws
+Checked 9 of 22 resources. The other 13 are of a type no rule covers; `spofcheck inventory`
+lists them.
 
 No findings.
+
+What was checked:
+  RULE           PASSED  FAILED  SKIPPED  CHECK
+  SPOF-AWS-001        1       0        0  RDS instance is not Multi-AZ
+  SPOF-AWS-002        2       0        0  RDS automated backups are disabled
+  SPOF-AWS-003        2       0        0  RDS database can be deleted without a safety net
+  SPOF-AWS-004        1       0        0  Aurora cluster has a single instance
+  SPOF-AWS-005        1       0        0  ElastiCache replication group has no automatic Multi-AZ failover
+  SPOF-AWS-006        2       0        0  One zonal NAT gateway serves several availability zones
+  SPOF-AWS-007        1       0        0  DynamoDB table has no point-in-time recovery
+  SPOF-AWS-008        3       0        0  Compute group can run with fewer than two instances
 
 Resilience score: 100/100
   Redundancy       100  Data protection  100

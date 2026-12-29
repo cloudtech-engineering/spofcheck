@@ -127,6 +127,12 @@ Added on 2026-12-28, after the first look at a real repository with about a hund
 
 - The JSON output follows the schema below exactly and has no footer field. Text and Markdown end with the one-line footer.
 - The text report lists skipped checks and ignored findings with their reasons, above the score.
+- Changed on 2026-12-29, after the first scan of a real estate (94 stacks, 1662 resources, 4 findings) produced a report that was mostly rows of stacks nothing applied to. Text and Markdown now:
+  - state coverage under the header: how many of the resources read are of a type a rule applies to;
+  - carry a "What was checked" table: per rule, how many resources passed, failed (ignored findings count as failed here) and were skipped;
+  - list only the stacks with a finding, a skipped check or an ignored finding, worst first, and count the others in one line, split into "passed every check that applied" and "contains nothing spofcheck checks".
+- `spofcheck inventory <paths>` lists every resource type in the input with its count and the IDs of the rules that apply. It prints type names and counts only.
+- The JSON output is unchanged by this.
 
 ## Acceptance criteria for v0.1.0
 

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"sort"
 	"strings"
 	"unicode"
 
@@ -68,6 +69,78 @@ func summary(rep *engine.Report) string {
 		s += " · " + plural(n, "finding ignored", "findings ignored")
 	}
 	return s
+}
+
+// coverage says how much of the input the rules looked at. A scan of a large
+// estate reads far more resources than it judges, and the report has to say
+// so: "no findings" only speaks for the resources that were checked.
+func coverage(rep *engine.Report) string {
+	if rep.ResourcesScanned == 0 {
+		return "The input contains no resources."
+	}
+	if rep.ResourcesChecked == rep.ResourcesScanned {
+		return fmt.Sprintf("Checked all %s.", plural(rep.ResourcesScanned, "resource", "resources"))
+	}
+	rest := rep.ResourcesScanned - rep.ResourcesChecked
+	verb := "are"
+	if rest == 1 {
+		verb = "is"
+	}
+	return fmt.Sprintf("Checked %d of %s. The other %d %s of a type no rule covers; `spofcheck inventory` lists them.",
+		rep.ResourcesChecked, plural(rep.ResourcesScanned, "resource", "resources"), rest, verb)
+}
+
+// stackRows splits the stacks of a multi-file scan into the ones worth a row
+// (a finding, a skipped check or an ignored finding), worst first, and counts
+// of the rest: those that passed every check and those nothing applied to.
+func stackRows(rep *engine.Report) (rows []engine.StackSummary, clean, unchecked int) {
+	for _, st := range rep.Stacks {
+		switch {
+		case st.High+st.Medium+st.Low+st.Skipped+st.Ignored > 0:
+			rows = append(rows, st)
+		case st.Passed > 0:
+			clean++
+		default:
+			unchecked++
+		}
+	}
+	sort.SliceStable(rows, func(i, j int) bool {
+		a, b := rows[i], rows[j]
+		if a.High != b.High {
+			return a.High > b.High
+		}
+		if a.Medium != b.Medium {
+			return a.Medium > b.Medium
+		}
+		if a.Low != b.Low {
+			return a.Low > b.Low
+		}
+		return a.Name < b.Name
+	})
+	return rows, clean, unchecked
+}
+
+// otherStacks describes the stacks that got no row.
+func otherStacks(shown, clean, unchecked int) string {
+	if clean+unchecked == 0 {
+		return ""
+	}
+	var parts []string
+	if clean > 0 {
+		parts = append(parts, fmt.Sprintf("%d passed every check that applied", clean))
+	}
+	if unchecked > 0 {
+		verb := "contain"
+		if unchecked == 1 {
+			verb = "contains"
+		}
+		parts = append(parts, fmt.Sprintf("%d %s nothing spofcheck checks", unchecked, verb))
+	}
+	lead := plural(clean+unchecked, "stack", "stacks")
+	if shown > 0 {
+		lead = plural(clean+unchecked, "other stack", "other stacks")
+	}
+	return lead + " with no findings: " + strings.Join(parts, ", ") + "."
 }
 
 func scoreText(p *int) string {
@@ -139,7 +212,11 @@ func renderText(w io.Writer, rep *engine.Report, opt Options) error {
 	}
 	sevColor := map[rules.Severity]string{rules.High: "1;31", rules.Medium: "33", rules.Low: "36"}
 
-	fmt.Fprintf(&b, "%s\n\n", header(rep, opt))
+	fmt.Fprintf(&b, "%s\n", header(rep, opt))
+	for _, line := range wrap(coverage(rep), textWidth) {
+		fmt.Fprintf(&b, "%s\n", line)
+	}
+	b.WriteString("\n")
 
 	if len(rep.Findings) == 0 {
 		b.WriteString("No findings.\n\n")
@@ -192,10 +269,26 @@ func renderText(w io.Writer, rep *engine.Report, opt Options) error {
 		b.WriteString("\n")
 	}
 
+	if len(rep.Checks) > 0 {
+		b.WriteString("What was checked:\n  RULE           PASSED  FAILED  SKIPPED  CHECK\n")
+		for _, c := range rep.Checks {
+			fmt.Fprintf(&b, "  %-13s  %6d  %6d  %7d  %s\n", c.Rule.ID, c.Passed, c.Failed+c.Ignored, c.Skipped, c.Rule.Title)
+		}
+		b.WriteString("\n")
+	}
+
 	if rep.Stacks != nil {
-		b.WriteString("Stacks:\n  SCORE  HIGH  MEDIUM  LOW  SKIPPED  STACK\n")
-		for _, st := range rep.Stacks {
-			fmt.Fprintf(&b, "  %5s  %4d  %6d  %3d  %7d  %s\n", scoreText(st.Score.Overall), st.High, st.Medium, st.Low, st.Skipped, st.Name)
+		rows, clean, unchecked := stackRows(rep)
+		if len(rows) > 0 {
+			b.WriteString("Stacks with findings or skipped checks:\n  SCORE  HIGH  MEDIUM  LOW  SKIPPED  STACK\n")
+			for _, st := range rows {
+				fmt.Fprintf(&b, "  %5s  %4d  %6d  %3d  %7d  %s\n", scoreText(st.Score.Overall), st.High, st.Medium, st.Low, st.Skipped, st.Name)
+			}
+		}
+		if other := otherStacks(len(rows), clean, unchecked); other != "" {
+			for _, line := range wrap(other, textWidth) {
+				fmt.Fprintf(&b, "%s\n", line)
+			}
 		}
 		b.WriteString("\n")
 	}
@@ -209,7 +302,7 @@ func renderText(w io.Writer, rep *engine.Report, opt Options) error {
 				cats[i+1].Label(), scoreText(rep.Score.ByCategory[cats[i+1]]))
 		}
 	} else {
-		b.WriteString("Resilience score: n/a (no checks applied to this file)\n")
+		b.WriteString("Resilience score: n/a (no checks applied)\n")
 	}
 	fmt.Fprintf(&b, "\n%s\n\n%s\n", summary(rep), Footer)
 
@@ -362,7 +455,7 @@ func renderMarkdown(w io.Writer, rep *engine.Report, opt Options) error {
 	var b strings.Builder
 	b.WriteString("## spofcheck report\n\n")
 	fmt.Fprintf(&b, "%s\n\n", header(rep, opt))
-	fmt.Fprintf(&b, "**%s**\n\n", summary(rep))
+	fmt.Fprintf(&b, "**%s**\n\n%s\n\n", summary(rep), coverage(rep))
 
 	if len(rep.Findings) == 0 {
 		b.WriteString("No findings.\n\n")
@@ -383,9 +476,17 @@ func renderMarkdown(w io.Writer, rep *engine.Report, opt Options) error {
 		b.WriteString("\n")
 	}
 
+	if len(rep.Checks) > 0 {
+		b.WriteString("### What was checked\n\n| Rule | Check | Passed | Failed | Skipped |\n|---|---|---|---|---|\n")
+		for _, c := range rep.Checks {
+			fmt.Fprintf(&b, "| %s | %s | %d | %d | %d |\n", c.Rule.ID, mdEscape(c.Rule.Title), c.Passed, c.Failed+c.Ignored, c.Skipped)
+		}
+		b.WriteString("\n")
+	}
+
 	b.WriteString("### Resilience score\n\n")
 	if rep.Score.Overall == nil {
-		b.WriteString("n/a (no checks applied to this file)\n\n")
+		b.WriteString("n/a (no checks applied)\n\n")
 	} else {
 		b.WriteString("| Overall |")
 		for _, cat := range rules.Categories {
@@ -400,11 +501,18 @@ func renderMarkdown(w io.Writer, rep *engine.Report, opt Options) error {
 	}
 
 	if rep.Stacks != nil {
-		b.WriteString("### Stacks\n\n| Stack | Resources | Score | High | Medium | Low | Skipped |\n|---|---|---|---|---|---|---|\n")
-		for _, st := range rep.Stacks {
-			fmt.Fprintf(&b, "| %s | %d | %s | %d | %d | %d | %d |\n", mdEscape(st.Name), st.ResourcesScanned, scoreText(st.Score.Overall), st.High, st.Medium, st.Low, st.Skipped)
+		rows, clean, unchecked := stackRows(rep)
+		b.WriteString("### Stacks\n\n")
+		if len(rows) > 0 {
+			b.WriteString("| Stack | Score | High | Medium | Low | Skipped |\n|---|---|---|---|---|---|\n")
+			for _, st := range rows {
+				fmt.Fprintf(&b, "| %s | %s | %d | %d | %d | %d |\n", mdEscape(st.Name), scoreText(st.Score.Overall), st.High, st.Medium, st.Low, st.Skipped)
+			}
+			b.WriteString("\n")
 		}
-		b.WriteString("\n")
+		if other := otherStacks(len(rows), clean, unchecked); other != "" {
+			b.WriteString(other + "\n\n")
+		}
 	}
 
 	if len(rep.Ignored) > 0 {

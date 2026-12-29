@@ -69,6 +69,8 @@ State files contain secrets. The script writes them to a private directory under
 
 ```
 spofcheck v0.1.0 · 47 resources · aws, azurerm
+Checked 19 of 47 resources. The other 28 are of a type no rule covers; `spofcheck inventory`
+lists them.
 
 HIGH    SPOF-AWS-001  aws_db_instance.orders
         RDS instance is not Multi-AZ. An availability zone outage takes the database down.
@@ -82,6 +84,13 @@ HIGH    SPOF-AWS-006  aws_nat_gateway.main
 MEDIUM  SPOF-AZ-005   azurerm_storage_account.assets
         Storage account uses locally redundant storage (LRS).
         Fix: use ZRS, GRS or GZRS for data you cannot recreate
+
+What was checked:
+  RULE           PASSED  FAILED  SKIPPED  CHECK
+  SPOF-AWS-001        2       1        0  RDS instance is not Multi-AZ
+  SPOF-AWS-006        0       1        0  One zonal NAT gateway serves several availability zones
+  SPOF-AZ-005         3       1        0  Storage account is locally redundant
+  ...
 
 Resilience score: 62/100
   Redundancy       48   Data protection  71
@@ -110,6 +119,16 @@ make install
 
 Binaries on the Releases page, Homebrew and a container image are planned for v0.1.0 and after.
 
+The report says how many resources the rules looked at, and lists each rule with how often it passed, failed or was skipped. "No findings" speaks only for the resources that were checked. For a scan of many projects, the stacks table shows the stacks with findings or skipped checks, worst first, and counts the rest in one line.
+
+To see what a scan does not cover, list the resource types in your input and the rules that apply to each:
+
+```bash
+spofcheck inventory plan.json
+```
+
+The output holds type names and counts only.
+
 ## Usage
 
 ```
@@ -122,6 +141,7 @@ Flags:
   --config string     Path to config file (default ".spofcheck.yaml")
   --provider strings  Limit to providers: aws, azurerm, google
 
+spofcheck inventory <paths>     List the resource types in the input and which rules cover them
 spofcheck rules                 List every rule with its severity and category
 spofcheck explain SPOF-AWS-001  Show the reasoning, fix and references for a rule
 ```

@@ -65,7 +65,7 @@ risks on AWS, Azure and Google Cloud. It runs offline and needs no credentials.
 	root.SetOut(stdout)
 	root.SetErr(stderr)
 	root.CompletionOptions.DisableDefaultCmd = true
-	root.AddCommand(newScan(version, stdout, stderr), newRules(stdout), newExplain(stdout), newVersion(version, stdout))
+	root.AddCommand(newScan(version, stdout, stderr), newInventory(stdout, stderr), newRules(stdout), newExplain(stdout), newVersion(version, stdout))
 	return root
 }
 
@@ -197,6 +197,61 @@ Exit codes: 0 no findings at or above --fail-on, 1 findings at or above
 	cmd.Flags().StringVar(&output, "output", "", "Write the report to a file instead of stdout")
 	cmd.Flags().StringVar(&failOn, "fail-on", "high", "Exit non-zero at or above this severity: low, medium, high, none")
 	cmd.Flags().StringVar(&configPath, "config", defaultConfig, "Path to config file")
+	cmd.Flags().StringSliceVar(&providers, "provider", nil, "Limit to providers: aws, azurerm, google")
+	return cmd
+}
+
+func newInventory(stdout, stderr io.Writer) *cobra.Command {
+	var providers []string
+	cmd := &cobra.Command{
+		Use:   "inventory <plan.json | terraform.tfstate | directory>...",
+		Short: "List the resource types in the input and which rules cover them",
+		Long: `List every resource type found in the input, how many resources there are of
+each, and the rules that apply to it. Types without a rule are read by scan
+and not judged, so this shows how much of an estate a scan speaks for.
+
+The output holds type names and counts only: no names, addresses or values.`,
+		Args: func(_ *cobra.Command, args []string) error {
+			if len(args) == 0 {
+				return errors.New("inventory needs a file or a directory: spofcheck inventory plan.json")
+			}
+			return nil
+		},
+		RunE: func(_ *cobra.Command, args []string) error {
+			only, err := parseProviders(providers)
+			if err != nil {
+				return err
+			}
+			single, multi, err := loadInputs(args, stderr)
+			if err != nil {
+				return err
+			}
+			opts := engine.Options{Rules: rules.All(), Providers: only}
+			var rep *engine.Report
+			if single != nil {
+				rep = engine.Run(single, opts)
+			} else {
+				rep = engine.RunAll(multi, opts)
+			}
+			tw := tabwriter.NewWriter(stdout, 0, 0, 2, ' ', 0)
+			fmt.Fprintln(tw, "COUNT\tTYPE\tRULES")
+			covered := 0
+			for _, t := range rep.Types {
+				ids := "-"
+				if len(t.Rules) > 0 {
+					ids = strings.Join(t.Rules, ", ")
+					covered++
+				}
+				fmt.Fprintf(tw, "%d\t%s\t%s\n", t.Count, t.Type, ids)
+			}
+			if err := tw.Flush(); err != nil {
+				return err
+			}
+			_, err = fmt.Fprintf(stdout, "\n%d resources of %d types. Rules cover %d resources of %d types.\n",
+				rep.ResourcesScanned, len(rep.Types), rep.ResourcesChecked, covered)
+			return err
+		},
+	}
 	cmd.Flags().StringSliceVar(&providers, "provider", nil, "Limit to providers: aws, azurerm, google")
 	return cmd
 }

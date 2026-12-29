@@ -1,4 +1,6 @@
 spofcheck test · 22 resources · aws
+Checked 11 of 22 resources. The other 11 are of a type no rule covers; `spofcheck inventory`
+lists them.
 
 HIGH    SPOF-AWS-001  aws_db_instance.orders
         RDS instance is not Multi-AZ. An availability zone outage takes the database down.
@@ -52,6 +54,17 @@ Skipped (could not be decided from this file):
         point_in_time_recovery is unknown until apply
   SPOF-AWS-008  aws_autoscaling_group.workers
         min_size is unknown until apply
+
+What was checked:
+  RULE           PASSED  FAILED  SKIPPED  CHECK
+  SPOF-AWS-001        1       1        1  RDS instance is not Multi-AZ
+  SPOF-AWS-002        2       1        1  RDS automated backups are disabled
+  SPOF-AWS-003        3       1        0  RDS database can be deleted without a safety net
+  SPOF-AWS-004        0       1        0  Aurora cluster has a single instance
+  SPOF-AWS-005        0       1        0  ElastiCache replication group has no automatic Multi-AZ failover
+  SPOF-AWS-006        0       1        0  One zonal NAT gateway serves several availability zones
+  SPOF-AWS-007        0       1        1  DynamoDB table has no point-in-time recovery
+  SPOF-AWS-008        1       1        1  Compute group can run with fewer than two instances
 
 Resilience score: 44/100
   Redundancy       20   Data protection  56

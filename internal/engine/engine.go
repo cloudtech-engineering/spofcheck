@@ -37,10 +37,30 @@ type Ignored struct {
 	Reason   string
 }
 
+// RuleTally counts what one rule did during a scan.
+type RuleTally struct {
+	Rule                             rules.Meta
+	Passed, Failed, Skipped, Ignored int
+}
+
+// Evaluated is the number of resources the rule looked at.
+func (t RuleTally) Evaluated() int { return t.Passed + t.Failed + t.Skipped + t.Ignored }
+
+// TypeCount is one resource type found in the input, with the rules that
+// apply to it. Rules is empty for a type no rule covers.
+type TypeCount struct {
+	Type     string
+	Provider string
+	Count    int
+	Rules    []string
+}
+
 // StackSummary is the result for one input of a multi-file scan.
 type StackSummary struct {
 	Name             string
 	ResourcesScanned int
+	ResourcesChecked int
+	Passed           int
 	High, Medium     int
 	Low              int
 	Skipped, Ignored int
@@ -59,11 +79,18 @@ type Report struct {
 	// of a single file.
 	Stacks           []StackSummary
 	ResourcesScanned int
-	Providers        []string
-	Findings         []Finding
-	Skipped          []Skipped
-	Ignored          []Ignored
-	Score            score.Score
+	// ResourcesChecked counts the resources of a type that at least one
+	// rule applies to. The rest were read and not judged.
+	ResourcesChecked int
+	// Checks has one entry per rule that looked at a resource, by rule ID.
+	Checks []RuleTally
+	// Types lists every resource type in scope, covered types first.
+	Types     []TypeCount
+	Providers []string
+	Findings  []Finding
+	Skipped   []Skipped
+	Ignored   []Ignored
+	Score     score.Score
 }
 
 // Count returns the number of findings with this severity.
@@ -117,13 +144,39 @@ func RunAll(inputs []Input, opt Options) *Report {
 		Ignored:   []Ignored{},
 	}
 	seen := map[string]bool{}
+	tallies := map[string]*RuleTally{}
+	types := map[string]*TypeCount{}
 	var checks []score.Check
 	for _, in := range inputs {
 		rep, c := run(in.Plan, in.Stack, opt)
 		checks = append(checks, c...)
+		passed := 0
+		for _, t := range rep.Checks {
+			passed += t.Passed
+			sum := tallies[t.Rule.ID]
+			if sum == nil {
+				sum = &RuleTally{Rule: t.Rule}
+				tallies[t.Rule.ID] = sum
+			}
+			sum.Passed += t.Passed
+			sum.Failed += t.Failed
+			sum.Skipped += t.Skipped
+			sum.Ignored += t.Ignored
+		}
+		for _, tc := range rep.Types {
+			sum := types[tc.Type]
+			if sum == nil {
+				sum = &TypeCount{Type: tc.Type, Provider: tc.Provider, Rules: tc.Rules}
+				types[tc.Type] = sum
+			}
+			sum.Count += tc.Count
+		}
+		total.ResourcesChecked += rep.ResourcesChecked
 		total.Stacks = append(total.Stacks, StackSummary{
 			Name:             in.Stack,
 			ResourcesScanned: rep.ResourcesScanned,
+			ResourcesChecked: rep.ResourcesChecked,
+			Passed:           passed,
 			High:             rep.Count(rules.High),
 			Medium:           rep.Count(rules.Medium),
 			Low:              rep.Count(rules.Low),
@@ -145,7 +198,39 @@ func RunAll(inputs []Input, opt Options) *Report {
 		}
 	}
 	total.Score = score.Compute(checks)
+	total.Checks = sortedTallies(tallies)
+	total.Types = sortedTypes(types)
 	return total
+}
+
+func sortedTallies(m map[string]*RuleTally) []RuleTally {
+	out := make([]RuleTally, 0, len(m))
+	for _, t := range m {
+		if t.Evaluated() > 0 {
+			out = append(out, *t)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Rule.ID < out[j].Rule.ID })
+	return out
+}
+
+// sortedTypes puts the types a rule covers first, then the most common.
+func sortedTypes(m map[string]*TypeCount) []TypeCount {
+	out := make([]TypeCount, 0, len(m))
+	for _, t := range m {
+		out = append(out, *t)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		a, b := out[i], out[j]
+		if (len(a.Rules) > 0) != (len(b.Rules) > 0) {
+			return len(a.Rules) > 0
+		}
+		if a.Count != b.Count {
+			return a.Count > b.Count
+		}
+		return a.Type < b.Type
+	})
+	return out
 }
 
 // run evaluates every rule against every resource it applies to.
@@ -181,12 +266,42 @@ func run(p *plan.Plan, stack string, opt Options) (*Report, []score.Check) {
 		}
 	}
 
+	// Which rules apply to which resource type.
+	covers := map[string][]string{}
+	for _, rule := range opt.Rules {
+		meta := rule.Meta()
+		if !inScope(meta.Provider) {
+			continue
+		}
+		for _, t := range meta.Resources {
+			covers[t] = append(covers[t], meta.ID)
+		}
+	}
+	types := map[string]*TypeCount{}
+	for _, r := range resources {
+		tc := types[r.Type]
+		if tc == nil {
+			ids := append([]string(nil), covers[r.Type]...)
+			sort.Strings(ids)
+			tc = &TypeCount{Type: r.Type, Provider: r.Provider, Rules: ids}
+			types[r.Type] = tc
+		}
+		tc.Count++
+		if len(tc.Rules) > 0 {
+			rep.ResourcesChecked++
+		}
+	}
+	rep.Types = sortedTypes(types)
+
+	tallies := map[string]*RuleTally{}
 	var checks []score.Check
 	for _, rule := range opt.Rules {
 		meta := rule.Meta()
 		if !inScope(meta.Provider) {
 			continue
 		}
+		tally := &RuleTally{Rule: meta}
+		tallies[meta.ID] = tally
 		applies := map[string]bool{}
 		for _, t := range meta.Resources {
 			applies[t] = true
@@ -202,14 +317,18 @@ func run(p *plan.Plan, stack string, opt Options) (*Report, []score.Check) {
 			res := rule.Check(r, index)
 			switch res.Status {
 			case rules.Pass:
+				tally.Passed++
 				checks = append(checks, score.Check{Category: meta.Category, Severity: sev, Passed: true})
 			case rules.Skip:
+				tally.Skipped++
 				rep.Skipped = append(rep.Skipped, Skipped{Stack: stack, RuleID: meta.ID, Resource: r.Address, Reason: res.Message})
 			case rules.Fail:
 				if reason, ok := opt.Config.Ignored(meta.ID, stack, r.Address); ok {
+					tally.Ignored++
 					rep.Ignored = append(rep.Ignored, Ignored{Stack: stack, RuleID: meta.ID, Resource: r.Address, Reason: reason})
 					continue
 				}
+				tally.Failed++
 				checks = append(checks, score.Check{Category: meta.Category, Severity: sev, Passed: false})
 				rep.Findings = append(rep.Findings, Finding{Stack: stack, Rule: meta, Severity: sev, Resource: r.Address, Message: res.Message})
 			}
@@ -241,5 +360,6 @@ func run(p *plan.Plan, stack string, opt Options) (*Report, []score.Check) {
 		return a.Resource < b.Resource
 	})
 	rep.Score = score.Compute(checks)
+	rep.Checks = sortedTallies(tallies)
 	return rep, checks
 }

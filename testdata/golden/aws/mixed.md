@@ -4,6 +4,8 @@ spofcheck test · 22 resources · aws
 
 **8 findings (5 high, 3 medium, 0 low) · 4 checks skipped**
 
+Checked 11 of 22 resources. The other 11 are of a type no rule covers; `spofcheck inventory` lists them.
+
 | Severity | Rule | Resource | What is wrong | Fix |
 |---|---|---|---|---|
 | HIGH | SPOF-AWS-001 | `aws_db_instance.orders` | RDS instance is not Multi-AZ. An availability zone outage takes the database down. | Set multi_az = true |
@@ -14,6 +16,19 @@ spofcheck test · 22 resources · aws
 | MEDIUM | SPOF-AWS-003 | `aws_db_instance.orders` | RDS instance: deletion protection is off and the final snapshot is skipped. A destroy or a forced replacement deletes the database and leaves no snapshot. | Set deletion_protection = true and skip_final_snapshot = false with a final_snapshot_identifier |
 | MEDIUM | SPOF-AWS-007 | `aws_dynamodb_table.events` | DynamoDB table has point-in-time recovery turned off. Items overwritten or deleted by mistake cannot be restored. | Add a point_in_time_recovery block with enabled = true |
 | MEDIUM | SPOF-AWS-008 | `aws_autoscaling_group.web` | Auto Scaling group can run with fewer than two instances (min_size = 1). One failure takes the workload down until a replacement starts. | Set the minimum (min_size, scaling_config.min_size, desired_count or the autoscaling target's min_capacity) to 2 or more |
+
+### What was checked
+
+| Rule | Check | Passed | Failed | Skipped |
+|---|---|---|---|---|
+| SPOF-AWS-001 | RDS instance is not Multi-AZ | 1 | 1 | 1 |
+| SPOF-AWS-002 | RDS automated backups are disabled | 2 | 1 | 1 |
+| SPOF-AWS-003 | RDS database can be deleted without a safety net | 3 | 1 | 0 |
+| SPOF-AWS-004 | Aurora cluster has a single instance | 0 | 1 | 0 |
+| SPOF-AWS-005 | ElastiCache replication group has no automatic Multi-AZ failover | 0 | 1 | 0 |
+| SPOF-AWS-006 | One zonal NAT gateway serves several availability zones | 0 | 1 | 0 |
+| SPOF-AWS-007 | DynamoDB table has no point-in-time recovery | 0 | 1 | 1 |
+| SPOF-AWS-008 | Compute group can run with fewer than two instances | 1 | 1 | 1 |
 
 ### Resilience score
 

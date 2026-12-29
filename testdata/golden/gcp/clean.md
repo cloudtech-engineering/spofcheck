@@ -4,7 +4,22 @@ spofcheck test · 11 resources · google
 
 **0 findings (0 high, 0 medium, 0 low)**
 
+Checked 10 of 11 resources. The other 1 is of a type no rule covers; `spofcheck inventory` lists them.
+
 No findings.
+
+### What was checked
+
+| Rule | Check | Passed | Failed | Skipped |
+|---|---|---|---|---|
+| SPOF-GCP-001 | Cloud SQL instance is not highly available | 2 | 0 | 0 |
+| SPOF-GCP-002 | Cloud SQL instance has no automated backups | 2 | 0 | 0 |
+| SPOF-GCP-003 | Cloud SQL instance has no point-in-time recovery | 2 | 0 | 0 |
+| SPOF-GCP-004 | Cloud SQL instance can be destroyed by Terraform | 2 | 0 | 0 |
+| SPOF-GCP-005 | GKE cluster is zonal | 1 | 0 | 0 |
+| SPOF-GCP-006 | Memorystore for Redis instance has no replica | 1 | 0 | 0 |
+| SPOF-GCP-007 | Storage bucket has neither versioning nor soft delete | 2 | 0 | 0 |
+| SPOF-GCP-008 | Instance group or node pool can be down to a single zone or a single instance | 4 | 0 | 0 |
 
 ### Resilience score
 
