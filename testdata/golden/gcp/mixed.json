@@ -11,7 +11,7 @@
     ],
     "findings": {
       "high": 4,
-      "medium": 8,
+      "medium": 10,
       "low": 0
     },
     "skipped": 9,
@@ -20,8 +20,8 @@
       "capacity": 50,
       "change_safety": 80,
       "data_protection": 58,
-      "overall": 59,
-      "redundancy": 56
+      "overall": 56,
+      "redundancy": 49
     }
   },
   "findings": [
@@ -188,6 +188,34 @@
         "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_instance#nested_scheduling",
         "https://cloud.google.com/compute/docs/instances/setting-vm-host-options",
         "https://cloud.google.com/compute/docs/instances/spot"
+      ]
+    },
+    {
+      "rule_id": "SPOF-GCP-011",
+      "severity": "medium",
+      "category": "redundancy",
+      "provider": "google",
+      "resource": "google_compute_instance.bastion",
+      "message": "All 2 virtual machines in this Terraform project are in the zone europe-west1-b. An outage of that zone stops all of them at once.",
+      "remediation": "Spread the virtual machines over two or more zones, or run them in a regional managed instance group (google_compute_region_instance_group_manager)",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_instance#zone-1",
+        "https://cloud.google.com/compute/docs/regions-zones",
+        "https://cloud.google.com/architecture/framework/reliability"
+      ]
+    },
+    {
+      "rule_id": "SPOF-GCP-011",
+      "severity": "medium",
+      "category": "redundancy",
+      "provider": "google",
+      "resource": "google_compute_instance.runner",
+      "message": "All 2 virtual machines in this Terraform project are in the zone europe-west1-b. An outage of that zone stops all of them at once.",
+      "remediation": "Spread the virtual machines over two or more zones, or run them in a regional managed instance group (google_compute_region_instance_group_manager)",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_instance#zone-1",
+        "https://cloud.google.com/compute/docs/regions-zones",
+        "https://cloud.google.com/architecture/framework/reliability"
       ]
     }
   ],

@@ -440,7 +440,8 @@
                 "preemptible": true,
                 "automatic_restart": false
               }
-            ]
+            ],
+            "zone": "europe-west1-b"
           },
           "sensitive_values": {}
         },
@@ -459,7 +460,8 @@
                 "automatic_restart": true,
                 "on_host_maintenance": "MIGRATE"
               }
-            ]
+            ],
+            "zone": "europe-west1-b"
           },
           "sensitive_values": {}
         }
@@ -1396,10 +1398,10 @@
               "preemptible": true,
               "automatic_restart": false
             }
-          ]
+          ],
+          "zone": "europe-west1-b"
         },
         "after_unknown": {
-          "zone": true,
           "self_link": true,
           "id": true
         },
@@ -1426,10 +1428,10 @@
               "automatic_restart": true,
               "on_host_maintenance": "MIGRATE"
             }
-          ]
+          ],
+          "zone": "europe-west1-b"
         },
         "after_unknown": {
-          "zone": true,
           "self_link": true,
           "id": true
         },
@@ -2029,7 +2031,10 @@
                   "constant_value": false
                 }
               }
-            ]
+            ],
+            "zone": {
+              "constant_value": "europe-west1-b"
+            }
           },
           "schema_version": 0
         },
@@ -2055,7 +2060,10 @@
                   "constant_value": "MIGRATE"
                 }
               }
-            ]
+            ],
+            "zone": {
+              "constant_value": "europe-west1-b"
+            }
           },
           "schema_version": 0
         }

@@ -1,10 +1,10 @@
 ## spofcheck report
 
-spofcheck test · 13 resources · google
+spofcheck test · 14 resources · google
 
 **0 findings (0 high, 0 medium, 0 low)**
 
-Checked 12 of 13 resources. The other 1 is of a type no rule covers; `spofcheck inventory` lists them.
+Checked 13 of 14 resources. The other 1 is of a type no rule covers; `spofcheck inventory` lists them.
 
 No findings.
 
@@ -21,7 +21,8 @@ No findings.
 | SPOF-GCP-007 | Storage bucket has neither versioning nor soft delete | 2 | 0 | 0 |
 | SPOF-GCP-008 | Instance group or node pool can be down to a single zone or a single instance | 4 | 0 | 0 |
 | SPOF-GCP-009 | Persistent disk has no snapshot schedule | 1 | 0 | 0 |
-| SPOF-GCP-010 | Virtual machine is preemptible or is not restarted after a failure | 1 | 0 | 0 |
+| SPOF-GCP-010 | Virtual machine is preemptible or is not restarted after a failure | 2 | 0 | 0 |
+| SPOF-GCP-011 | Virtual machines run in a single zone | 2 | 0 | 0 |
 
 ### Resilience score
 

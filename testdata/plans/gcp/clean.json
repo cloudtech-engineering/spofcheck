@@ -223,6 +223,20 @@
             "zone": "europe-west1-b"
           },
           "sensitive_values": {}
+        },
+        {
+          "address": "google_compute_instance.node_b",
+          "mode": "managed",
+          "type": "google_compute_instance",
+          "name": "node_b",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "name": "node-b",
+            "machine_type": "e2-standard-4",
+            "zone": "europe-west1-c"
+          },
+          "sensitive_values": {}
         }
       ],
       "child_modules": [
@@ -754,6 +768,30 @@
         "before_sensitive": false,
         "after_sensitive": {}
       }
+    },
+    {
+      "address": "google_compute_instance.node_b",
+      "mode": "managed",
+      "type": "google_compute_instance",
+      "name": "node_b",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "node-b",
+          "machine_type": "e2-standard-4",
+          "zone": "europe-west1-c"
+        },
+        "after_unknown": {
+          "self_link": true,
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
     }
   ],
   "configuration": {
@@ -1048,6 +1086,25 @@
             },
             "zone": {
               "constant_value": "europe-west1-b"
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "google_compute_instance.node_b",
+          "mode": "managed",
+          "type": "google_compute_instance",
+          "name": "node_b",
+          "provider_config_key": "google",
+          "expressions": {
+            "name": {
+              "constant_value": "node-b"
+            },
+            "machine_type": {
+              "constant_value": "e2-standard-4"
+            },
+            "zone": {
+              "constant_value": "europe-west1-c"
             }
           },
           "schema_version": 0

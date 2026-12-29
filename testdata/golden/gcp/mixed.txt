@@ -74,6 +74,18 @@ MEDIUM  SPOF-GCP-010  google_compute_instance.bastion
         Fix: in the scheduling block set automatic_restart = true and do not use preemptible or the
              SPOT provisioning model, or run the workload in a managed instance group
 
+MEDIUM  SPOF-GCP-011  google_compute_instance.bastion
+        All 2 virtual machines in this Terraform project are in the zone europe-west1-b. An outage
+        of that zone stops all of them at once.
+        Fix: spread the virtual machines over two or more zones, or run them in a regional managed
+             instance group (google_compute_region_instance_group_manager)
+
+MEDIUM  SPOF-GCP-011  google_compute_instance.runner
+        All 2 virtual machines in this Terraform project are in the zone europe-west1-b. An outage
+        of that zone stops all of them at once.
+        Fix: spread the virtual machines over two or more zones, or run them in a regional managed
+             instance group (google_compute_region_instance_group_manager)
+
 Skipped (could not be decided from this file):
   SPOF-GCP-001  google_sql_database_instance.orders_replica
         read replica of orders
@@ -106,11 +118,12 @@ What was checked:
   SPOF-GCP-008        3       3        1  Instance group or node pool can be down to a single zone or a single instance
   SPOF-GCP-009        1       1        0  Persistent disk has no snapshot schedule
   SPOF-GCP-010        1       1        0  Virtual machine is preemptible or is not restarted after a failure
+  SPOF-GCP-011        0       2        0  Virtual machines run in a single zone
 
-Resilience score: 59/100
-  Redundancy       56   Data protection  58
+Resilience score: 56/100
+  Redundancy       49   Data protection  58
   Change safety    80   Capacity         50
 
-12 findings (4 high, 8 medium, 0 low) · 9 checks skipped
+14 findings (4 high, 10 medium, 0 low) · 9 checks skipped
 
 Need a deeper review? Cloudtech Engineering runs resilience reviews: https://cloudtech.engineering/spofcheck/

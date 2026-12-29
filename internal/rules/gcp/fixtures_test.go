@@ -48,8 +48,8 @@ func gcpRuleIDs(t *testing.T) []string {
 			ids = append(ids, rule.Meta().ID)
 		}
 	}
-	if len(ids) != 10 {
-		t.Fatalf("expected 10 Google rules, got %d: %v", len(ids), ids)
+	if len(ids) != 11 {
+		t.Fatalf("expected 11 Google rules, got %d: %v", len(ids), ids)
 	}
 	return ids
 }
@@ -71,7 +71,9 @@ func TestFixtureMixed(t *testing.T) {
 		if count(outs, id, rules.Fail) == 0 {
 			t.Errorf("%s does not fail anywhere in mixed.json", id)
 		}
-		if count(outs, id, rules.Pass) == 0 {
+		// SPOF-GCP-011 judges the virtual machines of a plan together, so
+		// one plan cannot hold both outcomes. It passes in clean.json.
+		if count(outs, id, rules.Pass) == 0 && id != "SPOF-GCP-011" {
 			t.Errorf("%s does not pass anywhere in mixed.json", id)
 		}
 	}
@@ -123,6 +125,8 @@ func TestFixtureMixed(t *testing.T) {
 		"SPOF-GCP-009 google_compute_disk.journal":                        rules.Pass,
 		"SPOF-GCP-010 google_compute_instance.bastion":                    rules.Fail,
 		"SPOF-GCP-010 google_compute_instance.runner":                     rules.Pass,
+		"SPOF-GCP-011 google_compute_instance.bastion":                    rules.Fail,
+		"SPOF-GCP-011 google_compute_instance.runner":                     rules.Fail,
 	}
 	got := map[string]rules.Status{}
 	for _, o := range outs {
