@@ -1,0 +1,618 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.14.3",
+  "planned_values": {
+    "root_module": {
+      "resources": [
+        {
+          "address": "kubernetes_deployment.worker",
+          "mode": "managed",
+          "type": "kubernetes_deployment",
+          "name": "worker",
+          "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+          "schema_version": 0,
+          "values": {
+            "metadata": [
+              {
+                "name": "worker",
+                "namespace": "jobs"
+              }
+            ],
+            "spec": [
+              {
+                "replicas": "1"
+              }
+            ]
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "kubernetes_deployment.api",
+          "mode": "managed",
+          "type": "kubernetes_deployment",
+          "name": "api",
+          "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+          "schema_version": 0,
+          "values": {
+            "metadata": [
+              {
+                "name": "api",
+                "namespace": "shop"
+              }
+            ],
+            "spec": [
+              {
+                "replicas": "3"
+              }
+            ]
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "kubernetes_deployment_v1.web",
+          "mode": "managed",
+          "type": "kubernetes_deployment_v1",
+          "name": "web",
+          "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+          "schema_version": 0,
+          "values": {
+            "metadata": [
+              {
+                "name": "web",
+                "namespace": "shop"
+              }
+            ],
+            "spec": [
+              {
+                "replicas": "1"
+              }
+            ]
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "kubernetes_horizontal_pod_autoscaler_v2.web",
+          "mode": "managed",
+          "type": "kubernetes_horizontal_pod_autoscaler_v2",
+          "name": "web",
+          "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+          "schema_version": 0,
+          "values": {
+            "metadata": [
+              {
+                "name": "web",
+                "namespace": "shop"
+              }
+            ],
+            "spec": [
+              {
+                "min_replicas": 1,
+                "max_replicas": 6,
+                "scale_target_ref": [
+                  {
+                    "api_version": "apps/v1",
+                    "kind": "Deployment",
+                    "name": "web"
+                  }
+                ]
+              }
+            ]
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "kubernetes_stateful_set.queue",
+          "mode": "managed",
+          "type": "kubernetes_stateful_set",
+          "name": "queue",
+          "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+          "schema_version": 0,
+          "values": {
+            "metadata": [
+              {
+                "name": "queue",
+                "namespace": "shop"
+              }
+            ],
+            "spec": [
+              {
+                "replicas": "1",
+                "service_name": "queue"
+              }
+            ]
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "kubernetes_deployment.reports",
+          "mode": "managed",
+          "type": "kubernetes_deployment",
+          "name": "reports",
+          "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+          "schema_version": 0,
+          "values": {
+            "metadata": [
+              {
+                "name": "reports",
+                "namespace": "shop"
+              }
+            ],
+            "spec": [
+              {}
+            ]
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "kubernetes_service.api",
+          "mode": "managed",
+          "type": "kubernetes_service",
+          "name": "api",
+          "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+          "schema_version": 0,
+          "values": {
+            "metadata": [
+              {
+                "name": "api",
+                "namespace": "shop"
+              }
+            ],
+            "spec": [
+              {
+                "type": "ClusterIP"
+              }
+            ]
+          },
+          "sensitive_values": {}
+        }
+      ]
+    }
+  },
+  "resource_changes": [
+    {
+      "address": "kubernetes_deployment.worker",
+      "mode": "managed",
+      "type": "kubernetes_deployment",
+      "name": "worker",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "metadata": [
+            {
+              "name": "worker",
+              "namespace": "jobs"
+            }
+          ],
+          "spec": [
+            {
+              "replicas": "1"
+            }
+          ]
+        },
+        "after_unknown": {
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "kubernetes_deployment.api",
+      "mode": "managed",
+      "type": "kubernetes_deployment",
+      "name": "api",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "metadata": [
+            {
+              "name": "api",
+              "namespace": "shop"
+            }
+          ],
+          "spec": [
+            {
+              "replicas": "3"
+            }
+          ]
+        },
+        "after_unknown": {
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "kubernetes_deployment_v1.web",
+      "mode": "managed",
+      "type": "kubernetes_deployment_v1",
+      "name": "web",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "metadata": [
+            {
+              "name": "web",
+              "namespace": "shop"
+            }
+          ],
+          "spec": [
+            {
+              "replicas": "1"
+            }
+          ]
+        },
+        "after_unknown": {
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "kubernetes_horizontal_pod_autoscaler_v2.web",
+      "mode": "managed",
+      "type": "kubernetes_horizontal_pod_autoscaler_v2",
+      "name": "web",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "metadata": [
+            {
+              "name": "web",
+              "namespace": "shop"
+            }
+          ],
+          "spec": [
+            {
+              "min_replicas": 1,
+              "max_replicas": 6,
+              "scale_target_ref": [
+                {
+                  "api_version": "apps/v1",
+                  "kind": "Deployment",
+                  "name": "web"
+                }
+              ]
+            }
+          ]
+        },
+        "after_unknown": {
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "kubernetes_stateful_set.queue",
+      "mode": "managed",
+      "type": "kubernetes_stateful_set",
+      "name": "queue",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "metadata": [
+            {
+              "name": "queue",
+              "namespace": "shop"
+            }
+          ],
+          "spec": [
+            {
+              "replicas": "1",
+              "service_name": "queue"
+            }
+          ]
+        },
+        "after_unknown": {
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "kubernetes_deployment.reports",
+      "mode": "managed",
+      "type": "kubernetes_deployment",
+      "name": "reports",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "metadata": [
+            {
+              "name": "reports",
+              "namespace": "shop"
+            }
+          ],
+          "spec": [
+            {}
+          ]
+        },
+        "after_unknown": {
+          "spec": [
+            {
+              "replicas": true
+            }
+          ],
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "kubernetes_service.api",
+      "mode": "managed",
+      "type": "kubernetes_service",
+      "name": "api",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "metadata": [
+            {
+              "name": "api",
+              "namespace": "shop"
+            }
+          ],
+          "spec": [
+            {
+              "type": "ClusterIP"
+            }
+          ]
+        },
+        "after_unknown": {
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    }
+  ],
+  "configuration": {
+    "provider_config": {
+      "kubernetes": {
+        "name": "kubernetes",
+        "full_name": "registry.terraform.io/hashicorp/kubernetes"
+      }
+    },
+    "root_module": {
+      "resources": [
+        {
+          "address": "kubernetes_deployment.worker",
+          "mode": "managed",
+          "type": "kubernetes_deployment",
+          "name": "worker",
+          "provider_config_key": "kubernetes",
+          "expressions": {
+            "metadata": [
+              {
+                "name": {
+                  "constant_value": "worker"
+                },
+                "namespace": {
+                  "constant_value": "jobs"
+                }
+              }
+            ],
+            "spec": [
+              {
+                "replicas": {
+                  "constant_value": "1"
+                }
+              }
+            ]
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "kubernetes_deployment.api",
+          "mode": "managed",
+          "type": "kubernetes_deployment",
+          "name": "api",
+          "provider_config_key": "kubernetes",
+          "expressions": {
+            "metadata": [
+              {
+                "name": {
+                  "constant_value": "api"
+                },
+                "namespace": {
+                  "constant_value": "shop"
+                }
+              }
+            ],
+            "spec": [
+              {
+                "replicas": {
+                  "constant_value": "3"
+                }
+              }
+            ]
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "kubernetes_deployment_v1.web",
+          "mode": "managed",
+          "type": "kubernetes_deployment_v1",
+          "name": "web",
+          "provider_config_key": "kubernetes",
+          "expressions": {
+            "metadata": [
+              {
+                "name": {
+                  "constant_value": "web"
+                },
+                "namespace": {
+                  "constant_value": "shop"
+                }
+              }
+            ],
+            "spec": [
+              {
+                "replicas": {
+                  "constant_value": "1"
+                }
+              }
+            ]
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "kubernetes_horizontal_pod_autoscaler_v2.web",
+          "mode": "managed",
+          "type": "kubernetes_horizontal_pod_autoscaler_v2",
+          "name": "web",
+          "provider_config_key": "kubernetes",
+          "expressions": {
+            "metadata": [
+              {
+                "name": {
+                  "constant_value": "web"
+                },
+                "namespace": {
+                  "constant_value": "shop"
+                }
+              }
+            ],
+            "spec": [
+              {
+                "min_replicas": {
+                  "constant_value": 1
+                },
+                "max_replicas": {
+                  "constant_value": 6
+                },
+                "scale_target_ref": [
+                  {
+                    "api_version": {
+                      "constant_value": "apps/v1"
+                    },
+                    "kind": {
+                      "constant_value": "Deployment"
+                    },
+                    "name": {
+                      "constant_value": "web"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "kubernetes_stateful_set.queue",
+          "mode": "managed",
+          "type": "kubernetes_stateful_set",
+          "name": "queue",
+          "provider_config_key": "kubernetes",
+          "expressions": {
+            "metadata": [
+              {
+                "name": {
+                  "constant_value": "queue"
+                },
+                "namespace": {
+                  "constant_value": "shop"
+                }
+              }
+            ],
+            "spec": [
+              {
+                "replicas": {
+                  "constant_value": "1"
+                },
+                "service_name": {
+                  "constant_value": "queue"
+                }
+              }
+            ]
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "kubernetes_deployment.reports",
+          "mode": "managed",
+          "type": "kubernetes_deployment",
+          "name": "reports",
+          "provider_config_key": "kubernetes",
+          "expressions": {
+            "metadata": [
+              {
+                "name": {
+                  "constant_value": "reports"
+                },
+                "namespace": {
+                  "constant_value": "shop"
+                }
+              }
+            ],
+            "spec": [
+              {}
+            ]
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "kubernetes_service.api",
+          "mode": "managed",
+          "type": "kubernetes_service",
+          "name": "api",
+          "provider_config_key": "kubernetes",
+          "expressions": {
+            "metadata": [
+              {
+                "name": {
+                  "constant_value": "api"
+                },
+                "namespace": {
+                  "constant_value": "shop"
+                }
+              }
+            ],
+            "spec": [
+              {
+                "type": {
+                  "constant_value": "ClusterIP"
+                }
+              }
+            ]
+          },
+          "schema_version": 0
+        }
+      ]
+    }
+  }
+}

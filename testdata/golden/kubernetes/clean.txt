@@ -1,0 +1,17 @@
+spofcheck test · 4 resources · kubernetes
+Checked 3 of 4 resources. The other 1 is of a type no rule covers; `spofcheck inventory`
+lists them.
+
+No findings.
+
+What was checked:
+  RULE           PASSED  FAILED  SKIPPED  CHECK
+  SPOF-K8S-001        3       0        0  Workload runs a single replica
+
+Resilience score: 100/100
+  Redundancy       100  Data protection  n/a
+  Change safety    n/a  Capacity         n/a
+
+0 findings (0 high, 0 medium, 0 low)
+
+Need a deeper review? Cloudtech Engineering runs resilience reviews: https://cloudtech.engineering/spofcheck/

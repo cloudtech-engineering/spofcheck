@@ -141,7 +141,7 @@ Flags:
   --output string     Write the report to a file instead of stdout
   --fail-on string    Exit non-zero at or above this severity: low, medium, high, none (default "high")
   --config string     Path to config file (default ".spofcheck.yaml")
-  --provider strings  Limit to providers: aws, azurerm, google
+  --provider strings  Limit to providers: aws, azurerm, google, kubernetes
 
 spofcheck inventory <paths>     List the resource types in the input and which rules cover them
 spofcheck rules                 List every rule with its severity and category
@@ -204,7 +204,7 @@ Rules are grouped in four categories. Each cloud gets equivalent coverage where 
 | **Change safety** | Can a mistake delete it? | No deletion protection, no final snapshot, no purge protection |
 | **Capacity** | Does it survive the loss of one node? | Scaling groups and node pools with a minimum of one |
 
-The MVP ships with eight rules per cloud, plus Google Cloud rules added after the first scans of real projects. Run `spofcheck rules` for the current list or see [docs/MVP_SPEC.md](docs/MVP_SPEC.md).
+The MVP ships with eight rules per cloud, plus rules added after the first scans of real projects: four more for Google Cloud and one for Kubernetes workloads managed with the Terraform `kubernetes` provider. Run `spofcheck rules` for the current list or see [docs/MVP_SPEC.md](docs/MVP_SPEC.md).
 
 ### What it does not check
 

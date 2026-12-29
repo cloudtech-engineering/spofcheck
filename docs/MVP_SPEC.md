@@ -72,6 +72,14 @@ The first scan of a real Google Cloud estate (2026-12-29) judged 27 of 1634 reso
 | SPOF-GCP-011 | Medium | R | `google_compute_instance` | Every `google_compute_instance` of the plan or state is in the same `zone`, including the case of a single machine. Passes when the machines span two or more zones. Skip when the machine's own zone is unknown or absent (the provider default is not in the plan), or when the known zones are all the same and another machine's zone is unknown. Machines of different stacks are never compared. | X |
 | SPOF-GCP-012 | Medium | C | `google_container_node_pool` | `management.auto_repair` is false. An absent `management` block passes ("Enabled by default"). An unknown block, as on a node pool being created without one, is skipped. | |
 
+### Kubernetes (`kubernetes`)
+
+Added on 2026-12-29 at the maintainer's request. The same estate managed 28 Deployments and 2 StatefulSets through the Terraform `kubernetes` provider, in the same states as the cloud resources. This covers Terraform resources of that provider only. Kubernetes manifests and Helm charts stay out of scope.
+
+| ID | Sev | Cat | Resource | Fails when | X |
+|---|---|---|---|---|---|
+| SPOF-K8S-001 | Medium | R | `kubernetes_deployment`, `kubernetes_deployment_v1`, `kubernetes_stateful_set`, `kubernetes_stateful_set_v1` | `spec.replicas` is 1 and no horizontal pod autoscaler in the plan targets the workload (same kind, name and namespace); or such an autoscaler has `min_replicas` below 2 (absent means 1), whatever `replicas` says. `replicas` is a string in this provider. Skip when it is unknown, absent or empty (the count is then decided outside the plan), when it is 0, or when it is 1 and an autoscaler's target cannot be read. | X |
+
 ### Equivalence across clouds
 
 | Risk | AWS | Azure | GCP |

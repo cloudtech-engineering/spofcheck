@@ -20,6 +20,7 @@ import (
 	_ "github.com/cloudtech-engineering/spofcheck/internal/rules/aws"
 	_ "github.com/cloudtech-engineering/spofcheck/internal/rules/azure"
 	_ "github.com/cloudtech-engineering/spofcheck/internal/rules/gcp"
+	_ "github.com/cloudtech-engineering/spofcheck/internal/rules/kubernetes"
 )
 
 // Exit codes, as documented in the README.
@@ -54,7 +55,8 @@ func newRoot(version string, stdout, stderr io.Writer) *cobra.Command {
 		Use:   "spofcheck",
 		Short: "Find the single points of failure in a Terraform plan",
 		Long: `spofcheck reads a Terraform or OpenTofu plan (JSON) and reports reliability
-risks on AWS, Azure and Google Cloud. It runs offline and needs no credentials.
+risks on AWS, Azure and Google Cloud, and in Kubernetes workloads managed
+with Terraform. It runs offline and needs no credentials.
 
   terraform plan -out=tfplan
   terraform show -json tfplan > plan.json
@@ -84,6 +86,7 @@ func newVersion(version string, stdout io.Writer) *cobra.Command {
 // providerAliases maps what people type to Terraform provider names.
 var providerAliases = map[string]string{
 	"aws": "aws", "azurerm": "azurerm", "azure": "azurerm", "google": "google", "gcp": "google",
+	"kubernetes": "kubernetes", "k8s": "kubernetes",
 }
 
 func parseProviders(in []string) ([]string, error) {
@@ -91,7 +94,7 @@ func parseProviders(in []string) ([]string, error) {
 	for _, p := range in {
 		name, ok := providerAliases[strings.ToLower(strings.TrimSpace(p))]
 		if !ok {
-			return nil, fmt.Errorf("unknown provider %q: use aws, azurerm or google", p)
+			return nil, fmt.Errorf("unknown provider %q: use aws, azurerm, google or kubernetes", p)
 		}
 		out = append(out, name)
 	}
@@ -197,7 +200,7 @@ Exit codes: 0 no findings at or above --fail-on, 1 findings at or above
 	cmd.Flags().StringVar(&output, "output", "", "Write the report to a file instead of stdout")
 	cmd.Flags().StringVar(&failOn, "fail-on", "high", "Exit non-zero at or above this severity: low, medium, high, none")
 	cmd.Flags().StringVar(&configPath, "config", defaultConfig, "Path to config file")
-	cmd.Flags().StringSliceVar(&providers, "provider", nil, "Limit to providers: aws, azurerm, google")
+	cmd.Flags().StringSliceVar(&providers, "provider", nil, "Limit to providers: aws, azurerm, google, kubernetes")
 	return cmd
 }
 
@@ -252,7 +255,7 @@ The output holds type names and counts only: no names, addresses or values.`,
 			return err
 		},
 	}
-	cmd.Flags().StringSliceVar(&providers, "provider", nil, "Limit to providers: aws, azurerm, google")
+	cmd.Flags().StringSliceVar(&providers, "provider", nil, "Limit to providers: aws, azurerm, google, kubernetes")
 	return cmd
 }
 

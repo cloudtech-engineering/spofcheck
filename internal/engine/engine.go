@@ -160,7 +160,7 @@ type Options struct {
 }
 
 // supported lists the providers spofcheck has rules for, in report order.
-var supported = []string{"aws", "azurerm", "google"}
+var supported = []string{"aws", "azurerm", "google", "kubernetes"}
 
 // Run scans a single plan or state.
 func Run(p *plan.Plan, opt Options) *Report {

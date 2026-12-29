@@ -56,6 +56,7 @@ internal/
     aws/                One file per rule: spof_aws_001.go + _test.go
     azure/
     gcp/
+    kubernetes/         Workloads managed with the Terraform kubernetes provider
   engine/               Runs rules over resources, applies config, builds Report
   score/                Resilience score calculation
   report/               Renderers: text, json, markdown
@@ -209,7 +210,7 @@ Severity guide:
 Do not start work listed here without being asked.
 
 - Reading `.tf` files directly (HCL parsing). Plan JSON only.
-- CloudFormation, Bicep, Pulumi, Kubernetes manifests.
+- CloudFormation, Bicep, Pulumi, Kubernetes manifests and Helm charts. (Resources of the Terraform `kubernetes` provider are in scope.)
 - Live account scanning.
 - SARIF output, HTML reports, a web UI.
 - Custom user-defined rules.

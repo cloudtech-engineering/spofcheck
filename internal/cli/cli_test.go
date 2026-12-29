@@ -76,7 +76,7 @@ func TestGolden(t *testing.T) {
 }
 
 func TestCleanFixturesHaveNoFindings(t *testing.T) {
-	for _, cloud := range []string{"aws", "azure", "gcp"} {
+	for _, cloud := range []string{"aws", "azure", "gcp", "kubernetes"} {
 		file := filepath.Join(plansDir, cloud, "clean.json")
 		code, out, errOut := run(t, "scan", file, "--format", "json", "--fail-on", "low")
 		if code != ExitOK {
@@ -87,7 +87,7 @@ func TestCleanFixturesHaveNoFindings(t *testing.T) {
 
 func TestMixedFixturesTriggerEveryRule(t *testing.T) {
 	failed := map[string]bool{}
-	for _, cloud := range []string{"aws", "azure", "gcp"} {
+	for _, cloud := range []string{"aws", "azure", "gcp", "kubernetes"} {
 		_, out, _ := run(t, "scan", filepath.Join(plansDir, cloud, "mixed.json"), "--format", "json", "--fail-on", "none")
 		var rep struct {
 			Findings []struct {
@@ -102,8 +102,8 @@ func TestMixedFixturesTriggerEveryRule(t *testing.T) {
 		}
 	}
 	all := rules.All()
-	if len(all) != 28 {
-		t.Errorf("%d rules registered, want 28", len(all))
+	if len(all) != 29 {
+		t.Errorf("%d rules registered, want 29", len(all))
 	}
 	for _, r := range all {
 		if !failed[r.Meta().ID] {
@@ -292,7 +292,7 @@ func TestRulesAndExplain(t *testing.T) {
 
 // Every rule must read well: the text is the product.
 func TestRuleTextQuality(t *testing.T) {
-	prefixes := map[string]string{"aws": "SPOF-AWS-", "azurerm": "SPOF-AZ-", "google": "SPOF-GCP-"}
+	prefixes := map[string]string{"aws": "SPOF-AWS-", "azurerm": "SPOF-AZ-", "google": "SPOF-GCP-", "kubernetes": "SPOF-K8S-"}
 	for _, r := range rules.All() {
 		m := r.Meta()
 		if !strings.HasPrefix(m.ID, prefixes[m.Provider]) || prefixes[m.Provider] == "" {

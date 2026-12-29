@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "tool": {
+    "name": "spofcheck",
+    "version": "test"
+  },
+  "summary": {
+    "resources_scanned": 7,
+    "providers": [
+      "kubernetes"
+    ],
+    "findings": {
+      "high": 0,
+      "medium": 3,
+      "low": 0
+    },
+    "skipped": 1,
+    "ignored": 0,
+    "score": {
+      "capacity": null,
+      "change_safety": null,
+      "data_protection": null,
+      "overall": 25,
+      "redundancy": 25
+    }
+  },
+  "findings": [
+    {
+      "rule_id": "SPOF-K8S-001",
+      "severity": "medium",
+      "category": "redundancy",
+      "provider": "kubernetes",
+      "resource": "kubernetes_deployment.worker",
+      "message": "Deployment runs a single pod (spec.replicas = 1) and no autoscaler in this Terraform project targets it. When the pod's node fails or is drained for an upgrade, the workload is down until a new pod is ready.",
+      "remediation": "Set replicas to 2 or more, or add a horizontal pod autoscaler with min_replicas of 2 or more, and spread the pods over nodes and zones with topology spread constraints",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/deployment_v1#replicas-1",
+        "https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/stateful_set_v1#replicas-1",
+        "https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/horizontal_pod_autoscaler_v2#min_replicas-1",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#replicas"
+      ]
+    },
+    {
+      "rule_id": "SPOF-K8S-001",
+      "severity": "medium",
+      "category": "redundancy",
+      "provider": "kubernetes",
+      "resource": "kubernetes_deployment_v1.web",
+      "message": "Deployment can be scaled in to a single pod by its autoscaler (spec.min_replicas = 1). When that pod's node fails or is drained for an upgrade, the workload is down until a new pod is ready.",
+      "remediation": "Set replicas to 2 or more, or add a horizontal pod autoscaler with min_replicas of 2 or more, and spread the pods over nodes and zones with topology spread constraints",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/deployment_v1#replicas-1",
+        "https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/stateful_set_v1#replicas-1",
+        "https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/horizontal_pod_autoscaler_v2#min_replicas-1",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#replicas"
+      ]
+    },
+    {
+      "rule_id": "SPOF-K8S-001",
+      "severity": "medium",
+      "category": "redundancy",
+      "provider": "kubernetes",
+      "resource": "kubernetes_stateful_set.queue",
+      "message": "StatefulSet runs a single pod (spec.replicas = 1) and no autoscaler in this Terraform project targets it. When the pod's node fails or is drained for an upgrade, the workload is down until a new pod is ready.",
+      "remediation": "Set replicas to 2 or more, or add a horizontal pod autoscaler with min_replicas of 2 or more, and spread the pods over nodes and zones with topology spread constraints",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/deployment_v1#replicas-1",
+        "https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/stateful_set_v1#replicas-1",
+        "https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/horizontal_pod_autoscaler_v2#min_replicas-1",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#replicas"
+      ]
+    }
+  ],
+  "skipped": [
+    {
+      "rule_id": "SPOF-K8S-001",
+      "resource": "kubernetes_deployment.reports",
+      "reason": "spec.replicas is unknown until apply"
+    }
+  ],
+  "ignored": []
+}
