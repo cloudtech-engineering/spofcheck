@@ -364,3 +364,28 @@ func TestLargePlanIsFast(t *testing.T) {
 		t.Errorf("scanning %d resources took %s, the limit is 2s", n, elapsed)
 	}
 }
+
+// Findings that say the same thing about several resources of a stack are
+// printed once, with the addresses listed.
+func TestIdenticalFindingsAreGrouped(t *testing.T) {
+	file := filepath.Join(plansDir, "gcp", "mixed.json")
+	_, text, _ := run(t, "scan", file, "--fail-on", "none")
+	if !strings.Contains(text, "SPOF-GCP-011  2 resources, the same finding for each:\n          google_compute_instance.bastion\n          google_compute_instance.runner\n") {
+		t.Errorf("text report does not group the two SPOF-GCP-011 findings:\n%s", text)
+	}
+	if n := strings.Count(text, "Both virtual machines in this Terraform project"); n != 1 {
+		t.Errorf("the shared message is printed %d times, want once", n)
+	}
+	_, md, _ := run(t, "scan", file, "--fail-on", "none", "--format", "markdown")
+	if !strings.Contains(md, "| SPOF-GCP-011 | `google_compute_instance.bastion`<br>`google_compute_instance.runner` |") {
+		t.Errorf("markdown report does not group the two SPOF-GCP-011 findings:\n%s", md)
+	}
+	// The counts still count findings, and JSON keeps one entry per resource.
+	if !strings.Contains(text, "15 findings (4 high, 11 medium, 0 low)") {
+		t.Errorf("summary line changed:\n%s", text)
+	}
+	_, js, _ := run(t, "scan", file, "--fail-on", "none", "--format", "json")
+	if n := strings.Count(js, `"rule_id": "SPOF-GCP-011"`); n != 2 {
+		t.Errorf("JSON has %d SPOF-GCP-011 findings, want 2", n)
+	}
+}

@@ -74,15 +74,11 @@ MEDIUM  SPOF-GCP-010  google_compute_instance.bastion
         Fix: in the scheduling block set automatic_restart = true and do not use preemptible or the
              SPOT provisioning model, or run the workload in a managed instance group
 
-MEDIUM  SPOF-GCP-011  google_compute_instance.bastion
-        All 2 virtual machines in this Terraform project are in the zone europe-west1-b. An outage
-        of that zone stops all of them at once.
-        Fix: spread the virtual machines over two or more zones, or run them in a regional managed
-             instance group (google_compute_region_instance_group_manager)
-
-MEDIUM  SPOF-GCP-011  google_compute_instance.runner
-        All 2 virtual machines in this Terraform project are in the zone europe-west1-b. An outage
-        of that zone stops all of them at once.
+MEDIUM  SPOF-GCP-011  2 resources, the same finding for each:
+          google_compute_instance.bastion
+          google_compute_instance.runner
+        Both virtual machines in this Terraform project are in the zone europe-west1-b. An outage of
+        that zone stops both at once.
         Fix: spread the virtual machines over two or more zones, or run them in a regional managed
              instance group (google_compute_region_instance_group_manager)
 

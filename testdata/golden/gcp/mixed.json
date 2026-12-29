@@ -196,7 +196,7 @@
       "category": "redundancy",
       "provider": "google",
       "resource": "google_compute_instance.bastion",
-      "message": "All 2 virtual machines in this Terraform project are in the zone europe-west1-b. An outage of that zone stops all of them at once.",
+      "message": "Both virtual machines in this Terraform project are in the zone europe-west1-b. An outage of that zone stops both at once.",
       "remediation": "Spread the virtual machines over two or more zones, or run them in a regional managed instance group (google_compute_region_instance_group_manager)",
       "references": [
         "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_instance#zone-1",
@@ -210,7 +210,7 @@
       "category": "redundancy",
       "provider": "google",
       "resource": "google_compute_instance.runner",
-      "message": "All 2 virtual machines in this Terraform project are in the zone europe-west1-b. An outage of that zone stops all of them at once.",
+      "message": "Both virtual machines in this Terraform project are in the zone europe-west1-b. An outage of that zone stops both at once.",
       "remediation": "Spread the virtual machines over two or more zones, or run them in a regional managed instance group (google_compute_region_instance_group_manager)",
       "references": [
         "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_instance#zone-1",

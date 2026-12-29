@@ -149,6 +149,30 @@ func otherStacks(shown, clean, unchecked int) string {
 	return lead + " with no findings: " + strings.Join(parts, ", ") + "."
 }
 
+// group is a run of findings that say the same thing about several
+// resources: same stack, rule, severity and message. A real estate repeats
+// itself (six disks of one module, five deployments of one chart), and one
+// block with six addresses reads better than six identical blocks.
+type group struct {
+	engine.Finding
+	Resources []string
+}
+
+func grouped(findings []engine.Finding) []group {
+	var out []group
+	for _, f := range findings {
+		if n := len(out); n > 0 {
+			last := &out[n-1]
+			if last.Stack == f.Stack && last.Rule.ID == f.Rule.ID && last.Severity == f.Severity && last.Message == f.Message {
+				last.Resources = append(last.Resources, f.Resource)
+				continue
+			}
+		}
+		out = append(out, group{Finding: f, Resources: []string{f.Resource}})
+	}
+	return out
+}
+
 // nonProdNote is the "but" attached to findings in a development or test
 // stack: the risk is reported as it is, and the reader is told why it may be
 // acceptable there.
@@ -239,7 +263,7 @@ func renderText(w io.Writer, rep *engine.Report, opt Options) error {
 		stacks[st.Name] = st
 	}
 	current := ""
-	for i, f := range rep.Findings {
+	for i, f := range grouped(rep.Findings) {
 		if rep.Stacks != nil && (i == 0 || f.Stack != current) {
 			current = f.Stack
 			st := stacks[f.Stack]
@@ -253,7 +277,14 @@ func renderText(w io.Writer, rep *engine.Report, opt Options) error {
 			b.WriteString("\n")
 		}
 		label := fmt.Sprintf("%-8s", strings.ToUpper(f.Severity.String()))
-		fmt.Fprintf(&b, "%s%-13s %s\n", paint(sevColor[f.Severity], label), f.Rule.ID, f.Resource)
+		if len(f.Resources) == 1 {
+			fmt.Fprintf(&b, "%s%-13s %s\n", paint(sevColor[f.Severity], label), f.Rule.ID, f.Resource)
+		} else {
+			fmt.Fprintf(&b, "%s%-13s %d resources, the same finding for each:\n", paint(sevColor[f.Severity], label), f.Rule.ID, len(f.Resources))
+			for _, addr := range f.Resources {
+				fmt.Fprintf(&b, "%s  %s\n", indent, addr)
+			}
+		}
 		for _, line := range wrap(f.Message, textWidth) {
 			fmt.Fprintf(&b, "%s%s\n", indent, line)
 		}
@@ -490,12 +521,16 @@ func renderMarkdown(w io.Writer, rep *engine.Report, opt Options) error {
 			} else {
 				b.WriteString("| Severity | Rule | Resource | What is wrong | Fix |\n|---|---|---|---|---|\n")
 			}
-			for _, f := range findings {
+			for _, f := range grouped(findings) {
 				if multi {
 					fmt.Fprintf(&b, "| %s ", mdEscape(f.Stack))
 				}
-				fmt.Fprintf(&b, "| %s | %s | `%s` | %s | %s |\n",
-					strings.ToUpper(f.Severity.String()), f.Rule.ID, f.Resource, mdEscape(f.Message), mdEscape(f.Rule.Remediation))
+				cells := make([]string, len(f.Resources))
+				for i, addr := range f.Resources {
+					cells[i] = "`" + mdEscape(addr) + "`"
+				}
+				fmt.Fprintf(&b, "| %s | %s | %s | %s | %s |\n",
+					strings.ToUpper(f.Severity.String()), f.Rule.ID, strings.Join(cells, "<br>"), mdEscape(f.Message), mdEscape(f.Rule.Remediation))
 			}
 			b.WriteString("\n")
 		}

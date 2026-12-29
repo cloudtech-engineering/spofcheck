@@ -30,7 +30,7 @@ func init() {
 			Provider:    "kubernetes",
 			Resources:   workloads,
 			Rationale:   "A Deployment or StatefulSet with one replica has one pod. When the node under it fails, or is drained for an upgrade, the workload is down until a new pod has started and is ready.",
-			Remediation: "Set replicas to 2 or more, or add a horizontal pod autoscaler with min_replicas of 2 or more, and spread the pods over nodes and zones with topology spread constraints",
+			Remediation: "Run 2 or more replicas (replicas, or a horizontal pod autoscaler with min_replicas of 2 or more) and spread the pods over nodes and zones. If the application cannot run more than one copy, record that under ignore in .spofcheck.yaml",
 			References: []string{
 				docsBase + "deployment_v1#replicas-1",
 				docsBase + "stateful_set_v1#replicas-1",

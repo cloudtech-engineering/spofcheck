@@ -65,6 +65,9 @@ func checkGCP011(r rules.Resource, all rules.Index) rules.Result {
 	if total == 1 {
 		return rules.Failed("This is the only virtual machine in this Terraform project, and it runs in the single zone %s. If the machine or the zone fails, nothing takes over.", own)
 	}
+	if total == 2 {
+		return rules.Failed("Both virtual machines in this Terraform project are in the zone %s. An outage of that zone stops both at once.", own)
+	}
 	return rules.Failed("All %d virtual machines in this Terraform project are in the zone %s. An outage of that zone stops all of them at once.", total, own)
 }
 
