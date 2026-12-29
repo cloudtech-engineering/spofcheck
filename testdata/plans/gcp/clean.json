@@ -191,6 +191,24 @@
             ]
           },
           "sensitive_values": {}
+        },
+        {
+          "address": "google_compute_disk.data",
+          "mode": "managed",
+          "type": "google_compute_disk",
+          "name": "data",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "name": "data",
+            "zone": "europe-west1-b",
+            "size": 200,
+            "type": "pd-ssd",
+            "resource_policies": [
+              "https://www.googleapis.com/compute/v1/projects/example/regions/europe-west1/resourcePolicies/daily"
+            ]
+          },
+          "sensitive_values": {}
         }
       ],
       "child_modules": [
@@ -670,6 +688,34 @@
         "before_sensitive": false,
         "after_sensitive": {}
       }
+    },
+    {
+      "address": "google_compute_disk.data",
+      "mode": "managed",
+      "type": "google_compute_disk",
+      "name": "data",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "data",
+          "zone": "europe-west1-b",
+          "size": 200,
+          "type": "pd-ssd",
+          "resource_policies": [
+            "https://www.googleapis.com/compute/v1/projects/example/regions/europe-west1/resourcePolicies/daily"
+          ]
+        },
+        "after_unknown": {
+          "self_link": true,
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
     }
   ],
   "configuration": {
@@ -919,6 +965,33 @@
                 ]
               }
             ]
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "google_compute_disk.data",
+          "mode": "managed",
+          "type": "google_compute_disk",
+          "name": "data",
+          "provider_config_key": "google",
+          "expressions": {
+            "name": {
+              "constant_value": "data"
+            },
+            "zone": {
+              "constant_value": "europe-west1-b"
+            },
+            "size": {
+              "constant_value": 200
+            },
+            "type": {
+              "constant_value": "pd-ssd"
+            },
+            "resource_policies": {
+              "constant_value": [
+                "https://www.googleapis.com/compute/v1/projects/example/regions/europe-west1/resourcePolicies/daily"
+              ]
+            }
           },
           "schema_version": 0
         }

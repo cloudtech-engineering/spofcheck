@@ -5,13 +5,13 @@
     "version": "test"
   },
   "summary": {
-    "resources_scanned": 20,
+    "resources_scanned": 23,
     "providers": [
       "google"
     ],
     "findings": {
       "high": 4,
-      "medium": 6,
+      "medium": 7,
       "low": 0
     },
     "skipped": 9,
@@ -19,8 +19,8 @@
     "score": {
       "capacity": 50,
       "change_safety": 80,
-      "data_protection": 59,
-      "overall": 60,
+      "data_protection": 58,
+      "overall": 59,
       "redundancy": 57
     }
   },
@@ -160,6 +160,20 @@
         "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_region_autoscaler",
         "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/container_node_pool",
         "https://cloud.google.com/compute/docs/instance-groups/regional-migs"
+      ]
+    },
+    {
+      "rule_id": "SPOF-GCP-009",
+      "severity": "medium",
+      "category": "data_protection",
+      "provider": "google",
+      "resource": "google_compute_disk.data",
+      "message": "Disk has no snapshot schedule attached to it in this Terraform project. If the disk is deleted, corrupted or lost with its zone, there is no copy of its data to restore.",
+      "remediation": "Create a google_compute_resource_policy with a snapshot_schedule_policy and attach it to the disk with google_compute_disk_resource_policy_attachment",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_disk#resource_policies-1",
+        "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_disk_resource_policy_attachment",
+        "https://cloud.google.com/compute/docs/disks/scheduled-snapshots"
       ]
     }
   ],

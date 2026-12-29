@@ -5,7 +5,7 @@
     "version": "test"
   },
   "summary": {
-    "resources_scanned": 11,
+    "resources_scanned": 12,
     "providers": [
       "google"
     ],

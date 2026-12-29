@@ -1,5 +1,5 @@
-spofcheck test · 11 resources · google
-Checked 10 of 11 resources. The other 1 is of a type no rule covers; `spofcheck inventory`
+spofcheck test · 12 resources · google
+Checked 11 of 12 resources. The other 1 is of a type no rule covers; `spofcheck inventory`
 lists them.
 
 No findings.
@@ -14,6 +14,7 @@ What was checked:
   SPOF-GCP-006        1       0        0  Memorystore for Redis instance has no replica
   SPOF-GCP-007        2       0        0  Storage bucket has neither versioning nor soft delete
   SPOF-GCP-008        4       0        0  Instance group or node pool can be down to a single zone or a single instance
+  SPOF-GCP-009        1       0        0  Persistent disk has no snapshot schedule
 
 Resilience score: 100/100
   Redundancy       100  Data protection  100

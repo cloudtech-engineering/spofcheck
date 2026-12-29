@@ -1,5 +1,5 @@
-spofcheck test · 20 resources · google
-Checked 19 of 20 resources. The other 1 is of a type no rule covers; `spofcheck inventory`
+spofcheck test · 23 resources · google
+Checked 21 of 23 resources. The other 2 are of a type no rule covers; `spofcheck inventory`
 lists them.
 
 HIGH    SPOF-GCP-001  google_sql_database_instance.orders
@@ -62,6 +62,12 @@ MEDIUM  SPOF-GCP-008  module.gke.google_container_node_pool.batch
              or autoscaler min_replicas); for an instance group, also use
              google_compute_region_instance_group_manager instead of a zonal group
 
+MEDIUM  SPOF-GCP-009  google_compute_disk.data
+        Disk has no snapshot schedule attached to it in this Terraform project. If the disk is
+        deleted, corrupted or lost with its zone, there is no copy of its data to restore.
+        Fix: create a google_compute_resource_policy with a snapshot_schedule_policy and attach it
+             to the disk with google_compute_disk_resource_policy_attachment
+
 Skipped (could not be decided from this file):
   SPOF-GCP-001  google_sql_database_instance.orders_replica
         read replica of orders
@@ -92,11 +98,12 @@ What was checked:
   SPOF-GCP-006        1       1        0  Memorystore for Redis instance has no replica
   SPOF-GCP-007        1       1        1  Storage bucket has neither versioning nor soft delete
   SPOF-GCP-008        3       3        1  Instance group or node pool can be down to a single zone or a single instance
+  SPOF-GCP-009        1       1        0  Persistent disk has no snapshot schedule
 
-Resilience score: 60/100
-  Redundancy       57   Data protection  59
+Resilience score: 59/100
+  Redundancy       57   Data protection  58
   Change safety    80   Capacity         50
 
-10 findings (4 high, 6 medium, 0 low) · 9 checks skipped
+11 findings (4 high, 7 medium, 0 low) · 9 checks skipped
 
 Need a deeper review? Cloudtech Engineering runs resilience reviews: https://cloudtech.engineering/spofcheck/

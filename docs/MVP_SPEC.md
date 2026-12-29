@@ -18,7 +18,7 @@ The MVP targets the current major version of each provider only.
 
 ## Rule catalogue
 
-24 rules, eight per cloud. Rules in the same row of the equivalence table at the end cover the same risk on each cloud.
+24 rules in the original catalogue, eight per cloud, plus the rules under "Added after the first real scans". Rules in the same row of the equivalence table at the end cover the same risk on each cloud.
 
 Legend: **Cat** R = Redundancy, D = Data protection, S = Change safety, C = Capacity. **X** marks a cross-resource rule.
 
@@ -60,6 +60,14 @@ Legend: **Cat** R = Redundancy, D = Data protection, S = Change safety, C = Capa
 | SPOF-GCP-006 | High | R | `google_redis_instance` | `tier` is `BASIC` or absent (default `BASIC`, a standalone instance). Passes with `STANDARD_HA`. | |
 | SPOF-GCP-007 | Medium | D | `google_storage_bucket` | No `versioning` block with `enabled = true`, and soft delete is explicitly disabled (`soft_delete_policy.retention_duration_seconds = 0`). `soft_delete_policy` is computed: when the block is absent the service applies its own default (7 days), so absent means pass. Expect this rule to fire rarely. | |
 | SPOF-GCP-008 | Medium | C | `google_compute_instance_group_manager`, `google_compute_region_instance_group_manager`, `google_container_node_pool` | Zonal instance group manager (any size); or regional manager with `target_size` < 2 and no autoscaler referencing it; or node pool whose total minimum is below two nodes. For node pools `node_count` and `autoscaling.min_node_count` are **per zone**, so multiply by the number of zones (`node_locations`, or the cluster's); `autoscaling.total_min_node_count` is already a total. Skip when the zone count cannot be determined. | X |
+
+#### Added after the first real scans
+
+The first scan of a real Google Cloud estate (2026-12-29) judged 27 of 1634 resources. These rules cover resource types it held in number and that the original catalogue did not look at. They have no equivalent on the other clouds yet.
+
+| ID | Sev | Cat | Resource | Fails when | X |
+|---|---|---|---|---|---|
+| SPOF-GCP-009 | Medium | D | `google_compute_disk` | `resource_policies` is empty and no `google_compute_disk_resource_policy_attachment` in the plan names the disk (by reference, or by name and zone). On a new disk `resource_policies` is computed: when it is unknown and not written in the configuration, the attachments decide. Skip when an attachment's disk cannot be resolved. | X |
 
 ### Equivalence across clouds
 

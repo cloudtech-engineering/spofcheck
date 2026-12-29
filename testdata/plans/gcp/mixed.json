@@ -381,6 +381,49 @@
             ]
           },
           "sensitive_values": {}
+        },
+        {
+          "address": "google_compute_disk.data",
+          "mode": "managed",
+          "type": "google_compute_disk",
+          "name": "data",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "name": "data",
+            "zone": "europe-west1-b",
+            "size": 200,
+            "type": "pd-ssd"
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "google_compute_disk.journal",
+          "mode": "managed",
+          "type": "google_compute_disk",
+          "name": "journal",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "name": "journal",
+            "zone": "europe-west1-b",
+            "size": 50,
+            "type": "pd-ssd"
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "google_compute_disk_resource_policy_attachment.journal",
+          "mode": "managed",
+          "type": "google_compute_disk_resource_policy_attachment",
+          "name": "journal",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "name": "daily",
+            "zone": "europe-west1-b"
+          },
+          "sensitive_values": {}
         }
       ],
       "child_modules": [
@@ -1220,6 +1263,81 @@
         "before_sensitive": false,
         "after_sensitive": {}
       }
+    },
+    {
+      "address": "google_compute_disk.data",
+      "mode": "managed",
+      "type": "google_compute_disk",
+      "name": "data",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "data",
+          "zone": "europe-west1-b",
+          "size": 200,
+          "type": "pd-ssd"
+        },
+        "after_unknown": {
+          "resource_policies": true,
+          "self_link": true,
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_compute_disk.journal",
+      "mode": "managed",
+      "type": "google_compute_disk",
+      "name": "journal",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "journal",
+          "zone": "europe-west1-b",
+          "size": 50,
+          "type": "pd-ssd"
+        },
+        "after_unknown": {
+          "resource_policies": true,
+          "self_link": true,
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_compute_disk_resource_policy_attachment.journal",
+      "mode": "managed",
+      "type": "google_compute_disk_resource_policy_attachment",
+      "name": "journal",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "daily",
+          "zone": "europe-west1-b"
+        },
+        "after_unknown": {
+          "disk": true,
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
     }
   ],
   "configuration": {
@@ -1722,6 +1840,72 @@
                 }
               }
             ]
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "google_compute_disk.data",
+          "mode": "managed",
+          "type": "google_compute_disk",
+          "name": "data",
+          "provider_config_key": "google",
+          "expressions": {
+            "name": {
+              "constant_value": "data"
+            },
+            "zone": {
+              "constant_value": "europe-west1-b"
+            },
+            "size": {
+              "constant_value": 200
+            },
+            "type": {
+              "constant_value": "pd-ssd"
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "google_compute_disk.journal",
+          "mode": "managed",
+          "type": "google_compute_disk",
+          "name": "journal",
+          "provider_config_key": "google",
+          "expressions": {
+            "name": {
+              "constant_value": "journal"
+            },
+            "zone": {
+              "constant_value": "europe-west1-b"
+            },
+            "size": {
+              "constant_value": 50
+            },
+            "type": {
+              "constant_value": "pd-ssd"
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "google_compute_disk_resource_policy_attachment.journal",
+          "mode": "managed",
+          "type": "google_compute_disk_resource_policy_attachment",
+          "name": "journal",
+          "provider_config_key": "google",
+          "expressions": {
+            "name": {
+              "constant_value": "daily"
+            },
+            "zone": {
+              "constant_value": "europe-west1-b"
+            },
+            "disk": {
+              "references": [
+                "google_compute_disk.journal.name",
+                "google_compute_disk.journal"
+              ]
+            }
           },
           "schema_version": 0
         }

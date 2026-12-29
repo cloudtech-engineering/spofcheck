@@ -2,6 +2,7 @@ package gcp
 
 import (
 	"regexp"
+	"strings"
 
 	"github.com/cloudtech-engineering/spofcheck/internal/rules"
 )
@@ -17,6 +18,10 @@ const (
 	regionScaler  = "google_compute_region_autoscaler"
 	redisInstance = "google_redis_instance"
 	bucket        = "google_storage_bucket"
+
+	disk           = "google_compute_disk"
+	diskAttachment = "google_compute_disk_resource_policy_attachment"
+	instance       = "google_compute_instance"
 )
 
 // zoneRe matches a zone name such as europe-west1-b. A region (europe-west1)
@@ -52,4 +57,13 @@ func sqlBackupsEnabled(r rules.Resource) (enabled, known bool) {
 	// Absent: automated backups are on only when enabled is set to true.
 	// https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/sql_database_instance#enabled-1
 	return present && v, true
+}
+
+// lastSegment returns the part after the last slash: the name in a self link
+// or URL, or the value itself.
+func lastSegment(s string) string {
+	if i := strings.LastIndex(s, "/"); i >= 0 {
+		return s[i+1:]
+	}
+	return s
 }

@@ -8,7 +8,7 @@ Guidance for Claude Code working in this repository.
 
 Read `README.md` for the user-facing promise and `docs/MVP_SPEC.md` for the rule catalogue and acceptance criteria. Those two files are the specification. If code and spec disagree, stop and ask which one is right.
 
-**Current goal: make the MVP work against real Terraform code, then release v0.1.0.** All 24 rules are implemented. What is left is in the acceptance criteria of `docs/MVP_SPEC.md`.
+**Current goal: make the MVP work against real Terraform code, then release v0.1.0.** The 24 rules of the original catalogue are implemented, and more are added as real projects show what is missing. What is left is in the acceptance criteria of `docs/MVP_SPEC.md`.
 
 ## Non-negotiable constraints
 
