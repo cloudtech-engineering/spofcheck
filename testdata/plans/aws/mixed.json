@@ -196,6 +196,14 @@
           "values": {"name": "web", "min_size": 1, "max_size": 4}
         },
         {
+          "address": "aws_s3_bucket.uploads",
+          "mode": "managed",
+          "type": "aws_s3_bucket",
+          "name": "uploads",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {"bucket": "acme-uploads"}
+        },
+        {
           "address": "aws_autoscaling_group.workers",
           "mode": "managed",
           "type": "aws_autoscaling_group",
@@ -589,6 +597,21 @@
       }
     },
     {
+      "address": "aws_s3_bucket.uploads",
+      "mode": "managed",
+      "type": "aws_s3_bucket",
+      "name": "uploads",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {"bucket": "acme-uploads"},
+        "after_unknown": {"id": true, "arn": true, "versioning": true},
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
       "address": "aws_autoscaling_group.workers",
       "mode": "managed",
       "type": "aws_autoscaling_group",
@@ -847,6 +870,16 @@
             "min_size": {"constant_value": 1},
             "max_size": {"constant_value": 4},
             "vpc_zone_identifier": {"references": ["aws_subnet.private"]}
+          }
+        },
+        {
+          "address": "aws_s3_bucket.uploads",
+          "mode": "managed",
+          "type": "aws_s3_bucket",
+          "name": "uploads",
+          "provider_config_key": "aws",
+          "expressions": {
+            "bucket": {"constant_value": "acme-uploads"}
           }
         },
         {

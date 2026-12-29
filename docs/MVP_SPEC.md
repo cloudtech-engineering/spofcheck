@@ -35,6 +35,14 @@ Legend: **Cat** R = Redundancy, D = Data protection, S = Change safety, C = Capa
 | SPOF-AWS-007 | Medium | D | `aws_dynamodb_table` | No `point_in_time_recovery` block with `enabled = true` (absent block means disabled). | |
 | SPOF-AWS-008 | Medium | C | `aws_autoscaling_group`, `aws_eks_node_group`, `aws_ecs_service` | ASG `min_size` < 2; node group `scaling_config.min_size` < 2; ECS service `desired_count` < 2 (default `0`). Skip ECS services with `scheduling_strategy = "DAEMON"`. For an ECS service targeted by an `aws_appautoscaling_target`, use that target's `min_capacity` instead of `desired_count`. | X |
 
+#### Added after the first real scans
+
+The first scan of real AWS states (2026-12-29) judged 2 of 240 resources: the accounts held networks, IAM, an organisation and S3 buckets, and no databases or compute. These rules cover the two resource types among them that carry a reliability risk.
+
+| ID | Sev | Cat | Resource | Fails when | X |
+|---|---|---|---|---|---|
+| SPOF-AWS-009 | Medium | D | `aws_s3_bucket` | No `aws_s3_bucket_versioning` for the bucket (by reference, by bucket ID or by bucket name) has `versioning_configuration.status = "Enabled"`, `object_lock_enabled` is not true, and the bucket's own `versioning.enabled` is not true. That attribute is the deprecated inline block in a plan and the bucket's real setting in a state, so a bucket versioned from another project passes in a state. On a new bucket it is computed: when it is unknown and not written in the configuration, the S3 default (unversioned) applies. Skip when the bucket of an `aws_s3_bucket_versioning` cannot be resolved. | X |
+
 ### Azure (`azurerm`)
 
 | ID | Sev | Cat | Resource | Fails when | X |
@@ -89,10 +97,10 @@ Added on 2026-12-29 at the maintainer's request. The same estate managed 28 Depl
 | Database or secret can be deleted by mistake | 003 | 007 | 004 |
 | Cache without failover | 005 | planned | 006 |
 | Compute confined to one zone | 006 | 001, 002 | 005 |
-| Object or table data without recovery | 007 | 005, 006 | 007 |
+| Object or table data without recovery | 007, 009 | 005, 006 | 007 |
 | Capacity of one | 008 | 008 | 008 |
 
-Gaps in this table (for example Azure Redis, AWS S3 versioning, AWS EFS One Zone) are the first candidates for v0.2 and belong in `docs/ROADMAP.md`.
+Gaps in this table (for example Azure Redis, AWS EFS One Zone) are the first candidates for v0.2 and belong in `docs/ROADMAP.md`.
 
 ## Implementation notes
 

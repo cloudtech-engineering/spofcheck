@@ -1,10 +1,10 @@
 ## spofcheck report
 
-spofcheck test · 22 resources · aws
+spofcheck test · 24 resources · aws
 
 **0 findings (0 high, 0 medium, 0 low)**
 
-Checked 9 of 22 resources. The other 13 are of a type no rule covers; `spofcheck inventory` lists them.
+Checked 10 of 24 resources. The other 14 are of a type no rule covers; `spofcheck inventory` lists them.
 
 No findings.
 
@@ -20,6 +20,7 @@ No findings.
 | SPOF-AWS-006 | One zonal NAT gateway serves several availability zones | 2 | 0 | 0 |
 | SPOF-AWS-007 | DynamoDB table has no point-in-time recovery | 1 | 0 | 0 |
 | SPOF-AWS-008 | Compute group can run with fewer than two instances | 3 | 0 | 0 |
+| SPOF-AWS-009 | S3 bucket has no versioning | 1 | 0 | 0 |
 
 ### Resilience score
 

@@ -5,13 +5,13 @@
     "version": "test"
   },
   "summary": {
-    "resources_scanned": 22,
+    "resources_scanned": 23,
     "providers": [
       "aws"
     ],
     "findings": {
       "high": 5,
-      "medium": 3,
+      "medium": 4,
       "low": 0
     },
     "skipped": 4,
@@ -19,8 +19,8 @@
     "score": {
       "capacity": 50,
       "change_safety": 75,
-      "data_protection": 56,
-      "overall": 44,
+      "data_protection": 48,
+      "overall": 42,
       "redundancy": 20
     }
   },
@@ -135,6 +135,20 @@
         "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecs_service#desired_count-1",
         "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/appautoscaling_target#min_capacity-1",
         "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_fault_isolation_multiaz_region_system.html"
+      ]
+    },
+    {
+      "rule_id": "SPOF-AWS-009",
+      "severity": "medium",
+      "category": "data_protection",
+      "provider": "aws",
+      "resource": "aws_s3_bucket.uploads",
+      "message": "Bucket has no versioning: it is not enabled on the bucket and no aws_s3_bucket_versioning in this Terraform project turns it on. A deleted or overwritten object cannot be restored.",
+      "remediation": "Add an aws_s3_bucket_versioning resource for the bucket with status = \"Enabled\". If the contents can be recreated, record that under ignore in .spofcheck.yaml",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_versioning",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket#versioning-1",
+        "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html"
       ]
     }
   ],

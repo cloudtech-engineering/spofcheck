@@ -1,5 +1,5 @@
-spofcheck test · 22 resources · aws
-Checked 11 of 22 resources. The other 11 are of a type no rule covers; `spofcheck inventory`
+spofcheck test · 23 resources · aws
+Checked 12 of 23 resources. The other 11 are of a type no rule covers; `spofcheck inventory`
 lists them.
 
 HIGH    SPOF-AWS-001  aws_db_instance.orders
@@ -45,6 +45,12 @@ MEDIUM  SPOF-AWS-008  aws_autoscaling_group.web
         Fix: set the minimum (min_size, scaling_config.min_size, desired_count or the autoscaling
              target's min_capacity) to 2 or more
 
+MEDIUM  SPOF-AWS-009  aws_s3_bucket.uploads
+        Bucket has no versioning: it is not enabled on the bucket and no aws_s3_bucket_versioning in
+        this Terraform project turns it on. A deleted or overwritten object cannot be restored.
+        Fix: add an aws_s3_bucket_versioning resource for the bucket with status = "Enabled". If the
+             contents can be recreated, record that under ignore in .spofcheck.yaml
+
 Skipped (could not be decided from this file):
   SPOF-AWS-001  aws_db_instance.orders_replica
         read replica; the rule checks primary instances
@@ -65,11 +71,12 @@ What was checked:
   SPOF-AWS-006        0       1        0  One zonal NAT gateway serves several availability zones
   SPOF-AWS-007        0       1        1  DynamoDB table has no point-in-time recovery
   SPOF-AWS-008        1       1        1  Compute group can run with fewer than two instances
+  SPOF-AWS-009        0       1        0  S3 bucket has no versioning
 
-Resilience score: 44/100
-  Redundancy       20   Data protection  56
+Resilience score: 42/100
+  Redundancy       20   Data protection  48
   Change safety    75   Capacity         50
 
-8 findings (5 high, 3 medium, 0 low) · 4 checks skipped
+9 findings (5 high, 4 medium, 0 low) · 4 checks skipped
 
 Need a deeper review? Cloudtech Engineering runs resilience reviews: https://cloudtech.engineering/spofcheck/

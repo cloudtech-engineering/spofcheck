@@ -157,6 +157,22 @@
           "values": {"name": "web", "min_size": 2, "max_size": 6}
         },
         {
+          "address": "aws_s3_bucket.uploads",
+          "mode": "managed",
+          "type": "aws_s3_bucket",
+          "name": "uploads",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {"bucket": "acme-uploads"}
+        },
+        {
+          "address": "aws_s3_bucket_versioning.uploads",
+          "mode": "managed",
+          "type": "aws_s3_bucket_versioning",
+          "name": "uploads",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {"versioning_configuration": [{"status": "Enabled"}]}
+        },
+        {
           "address": "aws_eks_node_group.workers",
           "mode": "managed",
           "type": "aws_eks_node_group",
@@ -503,6 +519,36 @@
       }
     },
     {
+      "address": "aws_s3_bucket.uploads",
+      "mode": "managed",
+      "type": "aws_s3_bucket",
+      "name": "uploads",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {"bucket": "acme-uploads"},
+        "after_unknown": {"id": true, "arn": true, "versioning": true},
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "aws_s3_bucket_versioning.uploads",
+      "mode": "managed",
+      "type": "aws_s3_bucket_versioning",
+      "name": "uploads",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {"versioning_configuration": [{"status": "Enabled"}]},
+        "after_unknown": {"id": true, "bucket": true},
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
       "address": "aws_eks_node_group.workers",
       "mode": "managed",
       "type": "aws_eks_node_group",
@@ -768,6 +814,26 @@
             "min_size": {"constant_value": 2},
             "max_size": {"constant_value": 6},
             "vpc_zone_identifier": {"references": ["aws_subnet.private"]}
+          }
+        },
+        {
+          "address": "aws_s3_bucket.uploads",
+          "mode": "managed",
+          "type": "aws_s3_bucket",
+          "name": "uploads",
+          "provider_config_key": "aws",
+          "expressions": {
+            "bucket": {"constant_value": "acme-uploads"}
+          }
+        },
+        {
+          "address": "aws_s3_bucket_versioning.uploads",
+          "mode": "managed",
+          "type": "aws_s3_bucket_versioning",
+          "name": "uploads",
+          "provider_config_key": "aws",
+          "expressions": {
+            "bucket": {"references": ["aws_s3_bucket.uploads.id", "aws_s3_bucket.uploads"]}
           }
         },
         {

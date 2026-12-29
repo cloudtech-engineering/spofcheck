@@ -1,10 +1,10 @@
 ## spofcheck report
 
-spofcheck test · 22 resources · aws
+spofcheck test · 23 resources · aws
 
-**8 findings (5 high, 3 medium, 0 low) · 4 checks skipped**
+**9 findings (5 high, 4 medium, 0 low) · 4 checks skipped**
 
-Checked 11 of 22 resources. The other 11 are of a type no rule covers; `spofcheck inventory` lists them.
+Checked 12 of 23 resources. The other 11 are of a type no rule covers; `spofcheck inventory` lists them.
 
 | Severity | Rule | Resource | What is wrong | Fix |
 |---|---|---|---|---|
@@ -16,6 +16,7 @@ Checked 11 of 22 resources. The other 11 are of a type no rule covers; `spofchec
 | MEDIUM | SPOF-AWS-003 | `aws_db_instance.orders` | RDS instance: deletion protection is off and the final snapshot is skipped. A destroy or a forced replacement deletes the database and leaves no snapshot. | Set deletion_protection = true and skip_final_snapshot = false with a final_snapshot_identifier |
 | MEDIUM | SPOF-AWS-007 | `aws_dynamodb_table.events` | DynamoDB table has point-in-time recovery turned off. Items overwritten or deleted by mistake cannot be restored. | Add a point_in_time_recovery block with enabled = true |
 | MEDIUM | SPOF-AWS-008 | `aws_autoscaling_group.web` | Auto Scaling group can run with fewer than two instances (min_size = 1). One failure takes the workload down until a replacement starts. | Set the minimum (min_size, scaling_config.min_size, desired_count or the autoscaling target's min_capacity) to 2 or more |
+| MEDIUM | SPOF-AWS-009 | `aws_s3_bucket.uploads` | Bucket has no versioning: it is not enabled on the bucket and no aws_s3_bucket_versioning in this Terraform project turns it on. A deleted or overwritten object cannot be restored. | Add an aws_s3_bucket_versioning resource for the bucket with status = "Enabled". If the contents can be recreated, record that under ignore in .spofcheck.yaml |
 
 ### What was checked
 
@@ -29,12 +30,13 @@ Checked 11 of 22 resources. The other 11 are of a type no rule covers; `spofchec
 | SPOF-AWS-006 | One zonal NAT gateway serves several availability zones | 0 | 1 | 0 |
 | SPOF-AWS-007 | DynamoDB table has no point-in-time recovery | 0 | 1 | 1 |
 | SPOF-AWS-008 | Compute group can run with fewer than two instances | 1 | 1 | 1 |
+| SPOF-AWS-009 | S3 bucket has no versioning | 0 | 1 | 0 |
 
 ### Resilience score
 
 | Overall | Redundancy | Data protection | Change safety | Capacity |
 |---|---|---|---|---|
-| **44/100** | 20 | 56 | 75 | 50 |
+| **42/100** | 20 | 48 | 75 | 50 |
 
 ### Skipped
 
