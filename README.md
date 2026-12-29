@@ -63,6 +63,8 @@ It plans nothing, locks nothing and changes nothing. Projects that are not initi
 
 Each stack is checked on its own. A rule that needs two resources (a NAT gateway and the subnets it serves) finds them only when both are in the same state.
 
+For AWS, when `AWS_PROFILE` is not set and a folder on a project's path has the name of one of your AWS profiles, the script runs Terraform with that profile for that project. A repository laid out as `aws/<account>/...` with one profile per account then works in one run.
+
 State files contain secrets. The script writes them to a private directory under `~/.cache/spofcheck`, outside your repository. Delete it when you are done.
 
 ### Example output
