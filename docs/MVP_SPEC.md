@@ -78,7 +78,7 @@ Added on 2026-12-29 at the maintainer's request. The same estate managed 28 Depl
 
 | ID | Sev | Cat | Resource | Fails when | X |
 |---|---|---|---|---|---|
-| SPOF-K8S-001 | Medium | R | `kubernetes_deployment`, `kubernetes_deployment_v1`, `kubernetes_stateful_set`, `kubernetes_stateful_set_v1` | `spec.replicas` is 1 and no horizontal pod autoscaler in the plan targets the workload (same kind, name and namespace); or such an autoscaler has `min_replicas` below 2 (absent means 1), whatever `replicas` says. `replicas` is a string in this provider. Skip when it is unknown, absent or empty (the count is then decided outside the plan), when it is 0, or when it is 1 and an autoscaler's target cannot be read. | X |
+| SPOF-K8S-001 | Medium | R | `kubernetes_deployment`, `kubernetes_deployment_v1`, `kubernetes_stateful_set`, `kubernetes_stateful_set_v1` | `spec.replicas` is 1 and no horizontal pod autoscaler in the plan targets the workload (same kind, name and namespace); or such an autoscaler has `min_replicas` below 2 (absent means 1), whatever `replicas` says. `replicas` is a string in this provider. Skip when it is unknown, absent or empty (the count is then decided outside the plan), when it is 0, or when it is 1 and an autoscaler's target cannot be read. Also skip when the resource block has several instances (`count` or `for_each`) with one replica each: they may be the members of one cluster that replicates at application level, as three single-replica StatefulSets did in the first real scan. | X |
 
 ### Equivalence across clouds
 

@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/cloudtech-engineering/spofcheck/internal/plan"
 	"github.com/cloudtech-engineering/spofcheck/internal/rules"
 )
 
@@ -53,6 +54,19 @@ func namespace(r rules.Resource) (ns string, known bool) {
 		ns = "default"
 	}
 	return ns, true
+}
+
+// siblings returns the number of instances of the resource block r belongs
+// to, r included.
+func siblings(r rules.Resource, all rules.Index) int {
+	block := plan.ConfigAddress(r.Address)
+	n := 0
+	for _, other := range all.ByType(r.Type) {
+		if plan.ConfigAddress(other.Address) == block {
+			n++
+		}
+	}
+	return n
 }
 
 func checkK8S001(r rules.Resource, all rules.Index) rules.Result {
@@ -119,6 +133,13 @@ func checkK8S001(r rules.Resource, all rules.Index) rules.Result {
 		return rules.Skipped("spec.replicas is 0: the workload is switched off")
 	case !certain:
 		return rules.Skipped("cannot tell from the plan whether an autoscaler targets this workload")
+	}
+	// Several instances of one resource block (count or for_each), each with
+	// one replica, are a common way to run the members of a cluster that
+	// replicates at application level. The plan does not say whether they
+	// are, so this is not reported as a single point of failure.
+	if n := siblings(r, all); n > 1 {
+		return rules.Skipped("one of %d instances of the same resource, each with one replica: they may be the members of one cluster", n)
 	}
 	return rules.Failed("%s runs a single pod (spec.replicas = 1) and no autoscaler in this Terraform project targets it. When the pod's node fails or is drained for an upgrade, the workload is down until a new pod is ready.", kind)
 }

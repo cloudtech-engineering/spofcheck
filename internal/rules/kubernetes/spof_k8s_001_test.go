@@ -41,6 +41,13 @@ func TestK8S001(t *testing.T) {
 	lateMin := hpa("api", "prod", "Deployment", "api", nil)
 	lateMin.Unknown = m{"spec": []any{m{"min_replicas": true}}}
 
+	node := func(i string) plan.Resource {
+		r := workload("kubernetes_stateful_set", "axonserver-"+i, "demo", m{"replicas": "1"})
+		r.Address = "module.demo.kubernetes_stateful_set.axonserver[" + i + "]"
+		return r
+	}
+	n0, n1, n2 := node("0"), node("1"), node("2")
+
 	ix := func(rs ...plan.Resource) plan.Index { return plan.NewIndex(rs) }
 	for _, tt := range []struct {
 		name string
@@ -64,6 +71,8 @@ func TestK8S001(t *testing.T) {
 		{"skip: scaled to zero", zero, ix(zero), rules.Skip, "switched off"},
 		{"skip: an autoscaler's target is unknown", one, ix(one, lateTarget), rules.Skip, "autoscaler"},
 		{"skip: min_replicas unknown", one, ix(one, lateMin), rules.Skip, "min_replicas"},
+		{"fail: count of one is still a single pod", n0, ix(n0, set), rules.Fail, ""},
+		{"skip: three instances of one resource, one replica each", n1, ix(n0, n1, n2, one), rules.Skip, "one of 3 instances"},
 		{"pass: three replicas, some autoscaler unknown", three, ix(three, lateTarget), rules.Pass, ""},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
