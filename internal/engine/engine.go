@@ -99,6 +99,9 @@ type Report struct {
 	// FromCode is set when the input was Terraform code (*.tf files) and not
 	// a plan or a state.
 	FromCode bool
+	// Input is what was read: "code", "plan" or "state", or "mixed" when a
+	// scan of several inputs read more than one kind.
+	Input string
 	// Unread lists the module calls whose source could not be read, with
 	// the stack in front for a scan of several inputs.
 	Unread []string
@@ -216,6 +219,12 @@ func RunAll(inputs []Input, opt Options) *Report {
 				types[tc.Type] = sum
 			}
 			sum.Count += tc.Count
+		}
+		switch {
+		case total.Input == "":
+			total.Input = rep.Input
+		case total.Input != rep.Input:
+			total.Input = "mixed"
 		}
 		total.ResourcesChecked += rep.ResourcesChecked
 		total.Stacks = append(total.Stacks, StackSummary{
@@ -343,6 +352,7 @@ func run(p *plan.Plan, stack string, opt Options) (*Report, []score.Check) {
 		Skipped:          []Skipped{},
 		Ignored:          []Ignored{},
 		FromCode:         p.Kind == plan.KindCode,
+		Input:            p.Kind,
 		Unread:           p.Opaque,
 	}
 	for _, name := range supported {

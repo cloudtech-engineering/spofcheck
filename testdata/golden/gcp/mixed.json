@@ -4,6 +4,7 @@
     "name": "spofcheck",
     "version": "test"
   },
+  "input": "plan",
   "summary": {
     "resources_scanned": 25,
     "providers": [
@@ -14,6 +15,7 @@
       "medium": 11,
       "low": 0
     },
+    "non_production_findings": 0,
     "skipped": 9,
     "ignored": 0,
     "score": {

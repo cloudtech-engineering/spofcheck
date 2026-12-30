@@ -167,7 +167,7 @@ Added on 2026-12-29 at the maintainer's request, after the scans of a real estat
 - **No wrong finding from an incomplete answer.** For code input the engine hands each rule an index that notes when a lookup touched a resource with an undecided count, or listed resources while a module was unread. A rule that fails after such a lookup is reported as skipped, with that reason. A pass stays a pass: at worst a finding is missed.
 - **Projects.** Below the directories given, a directory with `*.tf` files is a project when no other directory calls it as a module, and it configures a provider or a backend, or holds `.terraform`, `.terraform.lock.hcl` or `terraform.tfstate`, or was named on the command line. When nothing qualifies, every directory that is not called as a module is a project. One project named on the command line is a single scan; anything else is a scan of stacks.
 - **Choosing the input.** `--input auto` (the default) reads code when the paths are directories that hold any, and plan and state files otherwise. `--input code` and `--input state` insist.
-- **What the report says.** Text and Markdown end a code scan with a note: what was read, that variable values from the command line or a pipeline are not seen, how many checks were skipped, how to scan the state, and which modules were not read. Reasons for a skip speak of the code, not of a plan. The JSON output is unchanged.
+- **What the report says.** Text and Markdown end a code scan with a note: what was read, that variable values from the command line or a pipeline are not seen, how many checks were skipped, how to scan the state, and which modules were not read. Reasons for a skip speak of the code, not of a plan. The JSON output names the input in `"input"` and lists unread modules in `"unread_modules"`.
 - **Type conversion.** Code has no provider schema, so `replicas = 1` is a number where the plan has the string `"1"`. The value helpers convert between strings, numbers and booleans the way Terraform does.
 - **Known limits.** `*.tf.json` and override files are not read. Variable type constraints and validation are not applied. Module outputs are unknown, so a value that passes from one module to another through an output is not followed. `-var`, `-var-file` and `TF_VAR_` values are not seen, so a finding can rest on a default that a pipeline overrides.
 
@@ -182,7 +182,7 @@ Added on 2026-12-29 at the maintainer's request, after the scans of a real estat
 - Findings of one stack with the same rule, severity and message are printed as one block (text) or one table row (Markdown) that lists every resource. Counts, score and JSON still have one finding per resource. Skipped checks of one stack with the same rule and reason are grouped the same way. Added after the second real scan printed the same four lines 39 times.
 - `spofcheck inventory <paths>` lists every resource type in the input with its count and the IDs of the rules that apply. It prints type names and counts only.
 - A stack whose name has `dev`, `development`, `test`, `tests`, `testing`, `staging` or `stage` as a whole part (`cloud-dev/gke` yes, `devops/gke` no) is treated as a non-production environment. Its findings are reported after the production ones with a note that the choice may be deliberate there. Severity, score and exit code are not affected. A single-file scan has no stack name, so nothing is marked.
-- The JSON output is unchanged by this, apart from the order of findings. A field that marks dev and test findings is a schema change and is left for a decision.
+- In the JSON output a finding and a stack of such an environment carry `"non_production": true`, and the summary has `"non_production_findings"`.
 
 ## Acceptance criteria for v0.1.0
 
@@ -227,10 +227,12 @@ Added on 2026-12-29 at the maintainer's request, after the scans of a real estat
 {
   "schema_version": 1,
   "tool": { "name": "spofcheck", "version": "0.1.0" },
+  "input": "plan",
   "summary": {
     "resources_scanned": 47,
     "providers": ["aws", "azurerm"],
     "findings": { "high": 2, "medium": 1, "low": 0 },
+    "non_production_findings": 0,
     "skipped": 2,
     "ignored": 1,
     "score": {
@@ -263,3 +265,9 @@ Added on 2026-12-29 at the maintainer's request, after the scans of a real estat
 ```
 
 A category score is `null` when no checks applied.
+
+Fields beyond the example, all additive within `schema_version` 1:
+
+- `input` is `"code"`, `"plan"` or `"state"`, or `"mixed"` when a scan of several inputs read more than one kind.
+- `unread_modules` lists the module calls a code scan could not read. It is absent when there are none.
+- `non_production` is `true` on a finding, and on an entry of `stacks`, whose stack is named as a development, test or staging environment. It is absent otherwise. `summary.non_production_findings` counts those findings.

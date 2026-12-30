@@ -4,6 +4,7 @@
     "name": "spofcheck",
     "version": "test"
   },
+  "input": "state",
   "summary": {
     "resources_scanned": 15,
     "providers": [
@@ -15,6 +16,7 @@
       "medium": 3,
       "low": 0
     },
+    "non_production_findings": 2,
     "skipped": 0,
     "ignored": 0,
     "score": {
@@ -28,6 +30,7 @@
   "stacks": [
     {
       "name": "aws/dev/global/iam",
+      "non_production": true,
       "resources_scanned": 1,
       "findings": {
         "high": 0,
@@ -64,6 +67,7 @@
     },
     {
       "name": "gcp/cloud-dev/europe-west4/gke",
+      "non_production": true,
       "resources_scanned": 2,
       "findings": {
         "high": 1,
@@ -193,6 +197,7 @@
     },
     {
       "stack": "gcp/cloud-dev/europe-west4/gke",
+      "non_production": true,
       "rule_id": "SPOF-GCP-005",
       "severity": "high",
       "category": "redundancy",
@@ -207,6 +212,7 @@
     },
     {
       "stack": "gcp/cloud-dev/europe-west4/gke",
+      "non_production": true,
       "rule_id": "SPOF-GCP-008",
       "severity": "medium",
       "category": "capacity",

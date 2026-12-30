@@ -76,6 +76,9 @@ func TestJSON(t *testing.T) {
 	if got["schema_version"].(float64) != 1 {
 		t.Error("schema_version must be 1")
 	}
+	if _, ok := got["input"].(string); !ok {
+		t.Error("input must always be present")
+	}
 	sum := got["summary"].(map[string]any)
 	sc := sum["score"].(map[string]any)
 	if sc["overall"].(float64) != 38 || sc["redundancy"].(float64) != 38 {

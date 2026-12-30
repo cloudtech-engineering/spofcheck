@@ -462,19 +462,24 @@ func renderText(w io.Writer, rep *engine.Report, opt Options) error {
 // JSON schema v1. This is a public contract: add fields, never rename or
 // remove them without raising schema_version.
 type jsonReport struct {
-	SchemaVersion int           `json:"schema_version"`
-	Tool          jsonTool      `json:"tool"`
-	Summary       jsonSummary   `json:"summary"`
-	Stacks        []jsonStack   `json:"stacks,omitempty"`
-	Findings      []jsonFinding `json:"findings"`
-	Skipped       []jsonSkipped `json:"skipped"`
-	Ignored       []jsonIgnored `json:"ignored"`
+	SchemaVersion int      `json:"schema_version"`
+	Tool          jsonTool `json:"tool"`
+	// Input is what was scanned: "code", "plan", "state" or "mixed".
+	Input    string        `json:"input"`
+	Summary  jsonSummary   `json:"summary"`
+	Stacks   []jsonStack   `json:"stacks,omitempty"`
+	Findings []jsonFinding `json:"findings"`
+	Skipped  []jsonSkipped `json:"skipped"`
+	Ignored  []jsonIgnored `json:"ignored"`
+	// UnreadModules lists the module calls a code scan could not read.
+	UnreadModules []string `json:"unread_modules,omitempty"`
 }
 
 // jsonStack is one input of a multi-file scan. The stacks array is only
 // present when several files were scanned.
 type jsonStack struct {
 	Name             string         `json:"name"`
+	NonProduction    bool           `json:"non_production,omitempty"`
 	ResourcesScanned int            `json:"resources_scanned"`
 	Findings         jsonCounts     `json:"findings"`
 	Skipped          int            `json:"skipped"`
@@ -488,12 +493,15 @@ type jsonTool struct {
 }
 
 type jsonSummary struct {
-	ResourcesScanned int            `json:"resources_scanned"`
-	Providers        []string       `json:"providers"`
-	Findings         jsonCounts     `json:"findings"`
-	Skipped          int            `json:"skipped"`
-	Ignored          int            `json:"ignored"`
-	Score            map[string]any `json:"score"`
+	ResourcesScanned int        `json:"resources_scanned"`
+	Providers        []string   `json:"providers"`
+	Findings         jsonCounts `json:"findings"`
+	// NonProductionFindings is how many of the findings are in stacks named
+	// as development, test or staging environments.
+	NonProductionFindings int            `json:"non_production_findings"`
+	Skipped               int            `json:"skipped"`
+	Ignored               int            `json:"ignored"`
+	Score                 map[string]any `json:"score"`
 }
 
 type jsonCounts struct {
@@ -503,15 +511,18 @@ type jsonCounts struct {
 }
 
 type jsonFinding struct {
-	Stack       string   `json:"stack,omitempty"`
-	RuleID      string   `json:"rule_id"`
-	Severity    string   `json:"severity"`
-	Category    string   `json:"category"`
-	Provider    string   `json:"provider"`
-	Resource    string   `json:"resource"`
-	Message     string   `json:"message"`
-	Remediation string   `json:"remediation"`
-	References  []string `json:"references"`
+	Stack string `json:"stack,omitempty"`
+	// NonProduction is set when the stack is named as a development, test
+	// or staging environment.
+	NonProduction bool     `json:"non_production,omitempty"`
+	RuleID        string   `json:"rule_id"`
+	Severity      string   `json:"severity"`
+	Category      string   `json:"category"`
+	Provider      string   `json:"provider"`
+	Resource      string   `json:"resource"`
+	Message       string   `json:"message"`
+	Remediation   string   `json:"remediation"`
+	References    []string `json:"references"`
 }
 
 type jsonSkipped struct {
@@ -546,13 +557,16 @@ func renderJSON(w io.Writer, rep *engine.Report, opt Options) error {
 	out := jsonReport{
 		SchemaVersion: 1,
 		Tool:          jsonTool{Name: "spofcheck", Version: opt.Version},
+		Input:         rep.Input,
+		UnreadModules: rep.Unread,
 		Summary: jsonSummary{
-			ResourcesScanned: rep.ResourcesScanned,
-			Providers:        rep.Providers,
-			Findings:         jsonCounts{High: rep.Count(rules.High), Medium: rep.Count(rules.Medium), Low: rep.Count(rules.Low)},
-			Skipped:          len(rep.Skipped),
-			Ignored:          len(rep.Ignored),
-			Score:            scoreMap(rep.Score),
+			ResourcesScanned:      rep.ResourcesScanned,
+			Providers:             rep.Providers,
+			Findings:              jsonCounts{High: rep.Count(rules.High), Medium: rep.Count(rules.Medium), Low: rep.Count(rules.Low)},
+			NonProductionFindings: rep.NonProdFindings(),
+			Skipped:               len(rep.Skipped),
+			Ignored:               len(rep.Ignored),
+			Score:                 scoreMap(rep.Score),
 		},
 		Findings: []jsonFinding{},
 		Skipped:  []jsonSkipped{},
@@ -563,7 +577,7 @@ func renderJSON(w io.Writer, rep *engine.Report, opt Options) error {
 	}
 	for _, st := range rep.Stacks {
 		out.Stacks = append(out.Stacks, jsonStack{
-			Name: st.Name, ResourcesScanned: st.ResourcesScanned,
+			Name: st.Name, NonProduction: st.NonProd != "", ResourcesScanned: st.ResourcesScanned,
 			Findings: jsonCounts{High: st.High, Medium: st.Medium, Low: st.Low},
 			Skipped:  st.Skipped, Ignored: st.Ignored, Score: scoreMap(st.Score),
 		})
@@ -574,7 +588,7 @@ func renderJSON(w io.Writer, rep *engine.Report, opt Options) error {
 			refs = []string{}
 		}
 		out.Findings = append(out.Findings, jsonFinding{
-			Stack: f.Stack, RuleID: f.Rule.ID, Severity: f.Severity.String(), Category: string(f.Rule.Category), Provider: f.Rule.Provider,
+			Stack: f.Stack, NonProduction: f.NonProd != "", RuleID: f.Rule.ID, Severity: f.Severity.String(), Category: string(f.Rule.Category), Provider: f.Rule.Provider,
 			Resource: f.Resource, Message: f.Message, Remediation: f.Rule.Remediation, References: refs,
 		})
 	}
