@@ -157,8 +157,9 @@ A directory with *.tf files is read as code. A directory without them is
 searched for *.tfstate and *.json files, each one a stack named after its
 folder. --input code or --input state settles it when a directory holds both.
 
-At a terminal, with neither --format nor --output, scan prints a short recap
-and writes the full report to spofcheck-report.md in the current directory.
+At a terminal, with neither --format nor --output, scan prints the
+number of findings of each severity and writes the full report to
+spofcheck-report.md in the current directory.
 When the output is piped or redirected, as in CI, the full report goes to
 stdout. --format and --output always do what they say.
 
@@ -223,7 +224,7 @@ Exit codes: 0 no findings at or above --fail-on, 1 findings at or above
 				if err := report.Recap(stdout, rep, report.Options{Version: version, Color: color, Orange: orange}); err != nil {
 					return err
 				}
-				fmt.Fprintf(stdout, "Report written to %s\n", DefaultReport)
+				fmt.Fprintf(stdout, "For the whole report check: %s\n", DefaultReport)
 				if threshold != 0 && rep.Worst() >= threshold {
 					return errFindings
 				}

@@ -53,18 +53,9 @@ func (opt Options) severityColor(s rules.Severity) string {
 	return "36"
 }
 
-// Recap writes the short account of a scan that is shown on a terminal when
-// the full report goes to a file: what was read, the counts by severity, and
-// the failed rules with the number of resources each one found. Its length
-// grows with the number of rules that fail, not with the number of findings.
+// Recap writes the one line shown on a terminal when the full report goes
+// to a file: the number of findings of each severity.
 func Recap(w io.Writer, rep *engine.Report, opt Options) error {
-	var b strings.Builder
-	fmt.Fprintf(&b, "%s\n", header(rep, opt))
-	for _, line := range wrap(coverage(rep), textWidth) {
-		fmt.Fprintf(&b, "%s\n", line)
-	}
-	b.WriteString("\n")
-
 	counts := []string{}
 	for _, sev := range []rules.Severity{rules.High, rules.Medium, rules.Low} {
 		label := fmt.Sprintf("%d %s", rep.Count(sev), strings.ToUpper(sev.String()))
@@ -73,76 +64,8 @@ func Recap(w io.Writer, rep *engine.Report, opt Options) error {
 		}
 		counts = append(counts, label)
 	}
-	line := "  " + strings.Join(counts, "   ")
-	if n := len(rep.Skipped); n > 0 {
-		line += "     " + plural(n, "check skipped", "checks skipped")
-	}
-	if n := len(rep.Ignored); n > 0 {
-		line += "     " + plural(n, "finding ignored", "findings ignored")
-	}
-	if rep.Score.Overall != nil {
-		line += fmt.Sprintf("     score %d/100", *rep.Score.Overall)
-	}
-	b.WriteString(line + "\n")
-
-	type row struct {
-		sev   rules.Severity
-		id    string
-		title string
-		n     int
-	}
-	byRule := map[string]*row{}
-	var rows []*row
-	for _, f := range rep.Findings {
-		key := f.Rule.ID + "/" + f.Severity.String()
-		r := byRule[key]
-		if r == nil {
-			r = &row{sev: f.Severity, id: f.Rule.ID, title: f.Rule.Title}
-			byRule[key] = r
-			rows = append(rows, r)
-		}
-		r.n++
-	}
-	sort.SliceStable(rows, func(i, j int) bool {
-		if rows[i].sev != rows[j].sev {
-			return rows[i].sev > rows[j].sev
-		}
-		if rows[i].n != rows[j].n {
-			return rows[i].n > rows[j].n
-		}
-		return rows[i].id < rows[j].id
-	})
-	if len(rows) > 0 {
-		b.WriteString("\n")
-		width := 0
-		for _, r := range rows {
-			if len(r.title) > width {
-				width = len(r.title)
-			}
-		}
-		for _, r := range rows {
-			label := fmt.Sprintf("%-6s", strings.ToUpper(r.sev.String()))
-			fmt.Fprintf(&b, "  %s  %-*s  %d\n", opt.paint(opt.severityColor(r.sev), label), width, r.title, r.n)
-		}
-	}
-	b.WriteString("\n")
-	if n := rep.NonProdFindings(); n > 0 {
-		fmt.Fprintf(&b, "%d of the %s in dev, test or staging stacks.\n", n, pluralVerb(len(rep.Findings), "finding is", "findings are"))
-	}
-	if rep.FromCode {
-		b.WriteString("This was a scan of the code. The end of the report says what a plan or state scan adds.\n")
-	}
-	_, err := io.WriteString(w, b.String())
+	_, err := fmt.Fprintln(w, strings.Join(counts, "   "))
 	return err
-}
-
-// pluralVerb is plural with the count and a verb: "1 finding is", "3
-// findings are".
-func pluralVerb(n int, one, many string) string {
-	if n == 1 {
-		return "1 " + one
-	}
-	return fmt.Sprintf("%d %s", n, many)
 }
 
 // Render writes the report in the given format.

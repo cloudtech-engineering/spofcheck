@@ -37,22 +37,11 @@ spofcheck scan
 
 That reads the `*.tf` files below the current directory and reports what the code itself fixes. It needs nothing else: no `terraform init`, no credentials, no state.
 
-At a terminal you get a short recap, and the full report is written to `spofcheck-report.md`:
+At a terminal you get the number of findings of each severity, and the full report is written to `spofcheck-report.md`:
 
 ```
-spofcheck v0.1.0 · 12 stacks · 640 resources · aws, google
-Checked 58 of 640 resources. The other 582 are of a type no rule covers; `spofcheck inventory`
-lists them.
-
-  3 HIGH   21 MEDIUM   0 LOW     4 checks skipped     score 57/100
-
-  HIGH    GKE cluster is zonal                          2
-  HIGH    RDS instance is not Multi-AZ                  1
-  MEDIUM  Persistent disk has no snapshot schedule      14
-  MEDIUM  Virtual machines run in a single zone         7
-
-9 of the 24 findings are in dev, test or staging stacks.
-Report written to spofcheck-report.md
+3 HIGH   21 MEDIUM   0 LOW
+For the whole report check: spofcheck-report.md
 ```
 
 When the output is piped or redirected, as in CI, the full report goes to stdout and no file is written. `--format` and `--output` always do what they say; see [Usage](#usage).
@@ -201,7 +190,7 @@ With neither `--format` nor `--output`, where the report goes depends on who is 
 
 | Run | Result |
 |---|---|
-| At a terminal | A recap on screen, the full report as Markdown in `spofcheck-report.md` in the current directory (overwritten on each run) |
+| At a terminal | The number of findings of each severity on screen, the full report as Markdown in `spofcheck-report.md` in the current directory (overwritten on each run) |
 | Piped, redirected or in CI | The full report as text on stdout, no file |
 
 Add `spofcheck-report.md` to `.gitignore` if you scan inside a repository. `--format text` prints the full report at a terminal, as before.

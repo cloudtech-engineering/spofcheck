@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 )
 
 // chdir changes the working directory for one test.
@@ -48,20 +50,8 @@ func TestScanAtATerminal(t *testing.T) {
 	if code != ExitFindings {
 		t.Errorf("exit %d, want %d", code, ExitFindings)
 	}
-	for _, want := range []string{
-		"2 stacks · 15 resources · aws",
-		"3 HIGH   2 MEDIUM   0 LOW     2 checks skipped     score 51/100",
-		"HIGH    RDS instance is not Multi-AZ",
-		"MEDIUM  S3 bucket has no versioning",
-		"2 of the 5 findings are in dev, test or staging stacks.",
-		"Report written to " + DefaultReport,
-	} {
-		if !strings.Contains(out, want) {
-			t.Errorf("recap lacks %q:\n%s", want, out)
-		}
-	}
-	if strings.Contains(out, "aws_db_instance") {
-		t.Errorf("the recap lists single resources:\n%s", out)
+	if want := "3 HIGH   2 MEDIUM   0 LOW\nFor the whole report check: " + DefaultReport + "\n"; out != want {
+		t.Errorf("recap (-want +got):\n%s", cmp.Diff(want, out))
 	}
 	written, err := os.ReadFile(filepath.Join(dir, DefaultReport))
 	if err != nil {
@@ -74,7 +64,7 @@ func TestScanAtATerminal(t *testing.T) {
 	// A flag that says where the report goes is obeyed, and no file appears.
 	dir2 := t.TempDir()
 	_, out = atTerminal(t, dir2, "scan", shop, "--format", "text")
-	if !strings.Contains(out, "aws_db_instance") || strings.Contains(out, "Report written") {
+	if !strings.Contains(out, "aws_db_instance") || strings.Contains(out, "For the whole report") {
 		t.Errorf("--format text should print the full report:\n%s", out)
 	}
 	if _, err := os.Stat(filepath.Join(dir2, DefaultReport)); err == nil {
