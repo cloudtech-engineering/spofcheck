@@ -1,0 +1,45 @@
+# Builds the release binaries when a version tag is pushed.
+# See .github/workflows/release.yml.
+version: 2
+
+project_name: spofcheck
+
+before:
+  hooks:
+    - go mod verify
+
+builds:
+  - main: ./cmd/spofcheck
+    binary: spofcheck
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version=v{{ .Version }}
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+
+archives:
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - LICENSE
+      - README.md
+      - CHANGELOG.md
+
+checksum:
+  name_template: checksums.txt
+
+# The release notes are the entry in CHANGELOG.md, not the commit list.
+changelog:
+  disable: true
+
+release:
+  header: |
+    What changed: [CHANGELOG.md](https://github.com/cloudtech-engineering/spofcheck/blob/{{ .Tag }}/CHANGELOG.md).
+
+    The Linux builds are tested. The macOS and Windows builds are not tested yet; see the README.
