@@ -185,7 +185,7 @@
           "type": "aws_dynamodb_table",
           "name": "locks",
           "provider_name": "registry.terraform.io/hashicorp/aws",
-          "values": {"name": "locks", "billing_mode": "PAY_PER_REQUEST", "hash_key": "LockID"}
+          "values": {"name": "locks", "billing_mode": "PAY_PER_REQUEST", "hash_key": "owner"}
         },
         {
           "address": "aws_autoscaling_group.web",
@@ -583,7 +583,7 @@
       "change": {
         "actions": ["create"],
         "before": null,
-        "after": {"name": "locks", "billing_mode": "PAY_PER_REQUEST", "hash_key": "LockID"},
+        "after": {"name": "locks", "billing_mode": "PAY_PER_REQUEST", "hash_key": "owner"},
         "after_unknown": {"id": true, "arn": true, "point_in_time_recovery": true},
         "before_sensitive": false,
         "after_sensitive": {}
@@ -879,7 +879,7 @@
           "expressions": {
             "name": {"constant_value": "locks"},
             "billing_mode": {"constant_value": "PAY_PER_REQUEST"},
-            "hash_key": {"constant_value": "LockID"}
+            "hash_key": {"constant_value": "owner"}
           }
         },
         {

@@ -23,6 +23,15 @@ func init() {
 }
 
 func checkAWS007(r rules.Resource, _ rules.Index) rules.Result {
+	// A table whose only key is LockID is the lock table of Terraform's S3
+	// backend. It holds a lock while a run is in progress and nothing worth
+	// restoring.
+	// https://developer.hashicorp.com/terraform/language/backend/s3#dynamodb-state-locking
+	hash, hashKnown, _ := rules.GetString(r, "hash_key")
+	_, rangeKnown, rangePresent := rules.GetString(r, "range_key")
+	if hashKnown && hash == "LockID" && rangeKnown && !rangePresent {
+		return rules.Passed()
+	}
 	has, known := rules.HasBlock(r, "point_in_time_recovery")
 	if !known {
 		return rules.SkippedUnknown("point_in_time_recovery")
