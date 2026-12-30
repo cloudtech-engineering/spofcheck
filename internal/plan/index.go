@@ -13,8 +13,10 @@ type Index struct {
 
 // watch records why an answer the index gave may be incomplete.
 type watch struct {
-	opaque []string
-	why    string
+	subject Resource
+	opaque  []string
+	fed     map[string]bool
+	why     string
 }
 
 // Watch returns an index that notes when a lookup touches something the
@@ -24,24 +26,85 @@ type watch struct {
 //
 // The engine uses it for code input: a rule that fails after an incomplete
 // answer has not established anything, and is reported as skipped.
-func (ix Index) Watch(opaque []string) (watched Index, why func() string) {
-	w := &watch{opaque: opaque}
+//
+// subject is the resource being checked. Two things are known not to bear
+// on it, and are not noted:
+//
+//   - a resource with an undecided count that is about another resource of
+//     the subject's type (a versioning resource for another bucket);
+//   - when the lookup is for resources of another type than the subject's,
+//     an unread module that is handed no resource (fed is false for it): it
+//     has nothing to attach to the subject. A lookup of the subject's own
+//     type counts its peers, and any unread module may hold some.
+func (ix Index) Watch(subject Resource, opaque []string, fed map[string]bool) (watched Index, why func() string) {
+	w := &watch{subject: subject, opaque: opaque, fed: fed}
 	ix.watch = w
 	return ix, func() string { return w.why }
 }
 
-func (ix Index) note(listing bool, rs ...Resource) {
-	if ix.watch == nil || ix.watch.why != "" {
+// resourceType returns the resource type in an address.
+func resourceType(addr string) string {
+	parts := splitAddress(addr)
+	if len(parts) < 2 {
+		return ""
+	}
+	return stripIndex(parts[len(parts)-2])
+}
+
+// aboutAnother reports whether r, a resource of another type than the
+// subject, points at resources of the subject's type and at none that is
+// the subject. An unresolved reference could be to anything.
+func (w *watch) aboutAnother(r Resource) bool {
+	if r.Type == w.subject.Type {
+		return false
+	}
+	me := ConfigAddress(w.subject.Address)
+	others := false
+	for _, refs := range r.Refs {
+		for _, ref := range refs {
+			switch {
+			case strings.HasPrefix(ref, UnresolvedPrefix), ConfigAddress(ref) == me:
+				return false
+			case resourceType(ref) == w.subject.Type:
+				others = true
+			}
+		}
+	}
+	return others
+}
+
+// note records the first reason an answer may be incomplete. typ is the
+// type that was listed, "" for a lookup that lists nothing; from is the
+// resource a link was followed from, if any.
+func (ix Index) note(listing bool, typ string, from *Resource, rs ...Resource) {
+	w := ix.watch
+	if w == nil || w.why != "" {
 		return
 	}
 	for _, r := range rs {
-		if r.CountUnknown {
-			ix.watch.why = "the code does not decide how many instances of " + ConfigAddress(r.Address) + " there are (count or for_each)"
+		if !r.CountUnknown {
+			continue
+		}
+		if listing && w.aboutAnother(r) {
+			continue
+		}
+		// Followed from something else to another resource of the
+		// subject's type: that one is not the subject.
+		if from != nil && from.Address != w.subject.Address && r.Type == w.subject.Type &&
+			ConfigAddress(r.Address) != ConfigAddress(w.subject.Address) {
+			continue
+		}
+		w.why = "the code does not decide how many instances of " + ConfigAddress(r.Address) + " there are (count or for_each)"
+		return
+	}
+	if !listing {
+		return
+	}
+	for _, m := range w.opaque {
+		if typ == "" || typ == w.subject.Type || w.fed[m] {
+			w.why = m + " could not be read, and it may hold resources this check depends on"
 			return
 		}
-	}
-	if listing && len(ix.watch.opaque) > 0 {
-		ix.watch.why = ix.watch.opaque[0] + " could not be read, and it may hold resources this check depends on"
 	}
 }
 
@@ -59,7 +122,7 @@ func NewIndex(rs []Resource) Index {
 
 // All returns every resource, sorted by address.
 func (ix Index) All() []Resource {
-	ix.note(true, ix.all...)
+	ix.note(true, "", nil, ix.all...)
 	return ix.all
 }
 
@@ -69,7 +132,7 @@ func (ix Index) ByType(typ string) []Resource {
 	for _, i := range ix.byType[typ] {
 		out = append(out, ix.all[i])
 	}
-	ix.note(true, out...)
+	ix.note(true, typ, nil, out...)
 	return out
 }
 
@@ -79,7 +142,7 @@ func (ix Index) ByAddress(addr string) (Resource, bool) {
 	if !ok {
 		return Resource{}, false
 	}
-	ix.note(false, ix.all[i])
+	ix.note(false, "", nil, ix.all[i])
 	return ix.all[i], true
 }
 
@@ -92,7 +155,7 @@ func (ix Index) ByAddress(addr string) (Resource, bool) {
 // the attribute refers to a variable, local, module output or data source, or
 // to something that is not in the plan. Rules must return Skip in that case.
 func (ix Index) Related(r Resource, attr, typ string) (found []Resource, ok bool) {
-	defer func() { ix.note(false, found...) }()
+	defer func() { ix.note(false, "", &r, found...) }()
 	refs := r.Refs[attr]
 	if len(refs) > 0 {
 		complete := true

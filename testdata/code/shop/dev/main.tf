@@ -17,6 +17,8 @@ module "orders" {
 module "network" {
   source  = "terraform-aws-modules/vpc/aws"
   version = "6.0.0"
+
+  flow_log_destination_arn = aws_s3_bucket.scratch.arn
 }
 
 resource "aws_elasticache_replication_group" "cache" {

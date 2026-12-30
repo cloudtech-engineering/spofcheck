@@ -310,8 +310,8 @@ var codeWording = strings.NewReplacer(
 // checkCode runs a rule on a resource read from code. A failure that rests
 // on an incomplete answer from the index is not a finding, and the standard
 // reason for a skip is reworded: nothing is applied here.
-func checkCode(rule rules.Rule, r plan.Resource, index plan.Index, opaque []string) rules.Result {
-	watched, why := index.Watch(opaque)
+func checkCode(rule rules.Rule, r plan.Resource, index plan.Index, p *plan.Plan) rules.Result {
+	watched, why := index.Watch(r, p.Opaque, p.OpaqueFed)
 	res := rule.Check(r, watched)
 	if res.Status == rules.Fail && why() != "" {
 		return rules.Skipped("%s", why())
@@ -411,7 +411,7 @@ func run(p *plan.Plan, stack string, opt Options) (*Report, []score.Check) {
 			}
 			var res rules.Result
 			if p.Kind == plan.KindCode {
-				res = checkCode(rule, r, index, p.Opaque)
+				res = checkCode(rule, r, index, p)
 			} else {
 				res = rule.Check(r, index)
 			}

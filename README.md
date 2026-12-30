@@ -59,7 +59,7 @@ A code scan never guesses. Where a value comes from a variable without a value, 
 Three things to know about a code scan:
 
 - **Projects.** A directory with `*.tf` files is scanned as a project when no other directory calls it as a module and it configures a provider or a backend (or Terraform has been run in it). Each project is one **stack** in the report. A module is read as part of every project that calls it.
-- **Modules.** Modules with a relative `source` are read from disk. Registry and Git modules are read when Terraform has downloaded them (`.terraform/modules`); `terraform get` does that without touching the backend. A module that cannot be read is named in the report, and checks that depend on what it may contain are skipped.
+- **Modules.** Modules with a relative `source` are read from disk. Registry and Git modules are read when Terraform has downloaded them (`.terraform/modules`); `terraform get` does that without touching the backend. A module that cannot be read is named in the report, and checks that depend on what it may contain are skipped. A module that is handed no resource of the project, such as a module that only produces tags, does not hold up the checks of other resources.
 - **Variables.** Defaults, `terraform.tfvars` and `*.auto.tfvars` are used. Values given with `-var`, `-var-file` or `TF_VAR_` are not seen, so a finding can rest on a default that your pipeline overrides.
 
 In a directory that holds both code and state files, the code is read. Use `--input state` to read the plan and state files instead.

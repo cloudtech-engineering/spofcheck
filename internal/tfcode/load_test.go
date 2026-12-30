@@ -437,3 +437,64 @@ resource "aws_eip" "undecided" {
 		t.Error("aws_eip.undecided should be flagged as undecided")
 	}
 }
+
+// An unread module is marked as fed when its call hands it a resource or
+// the output of another module, also through a local or a variable.
+func TestOpaqueFed(t *testing.T) {
+	dir := write(t, map[string]string{
+		"main.tf": `
+variable "env" { default = "prod" }
+locals { logs = aws_s3_bucket.logs.id }
+resource "aws_s3_bucket" "logs" {}
+data "aws_region" "current" {}
+
+module "tagging" {
+  source = "git@example.com:org/tagging.git?ref=master"
+  path   = path.module
+  env    = var.env
+  region = data.aws_region.current.name
+}
+module "direct" {
+  source = "git@example.com:org/a.git"
+  bucket = aws_s3_bucket.logs.id
+}
+module "by_local" {
+  source = "git@example.com:org/b.git"
+  bucket = local.logs
+}
+module "by_output" {
+  source = "git@example.com:org/c.git"
+  tags   = module.tagging.tags
+}
+module "only_depends" {
+  source     = "git@example.com:org/d.git"
+  depends_on = [aws_s3_bucket.logs]
+}
+module "inner" {
+  source = "./inner"
+  bucket = aws_s3_bucket.logs.id
+}
+`,
+		"inner/main.tf": `
+variable "bucket" {}
+module "by_variable" {
+  source = "git@example.com:org/e.git"
+  bucket = var.bucket
+}
+`,
+	})
+	p, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{
+		"module.direct": true, "module.by_local": true, "module.by_output": true,
+		"module.inner.module.by_variable": true,
+	}
+	if d := cmp.Diff(want, p.OpaqueFed); d != "" {
+		t.Errorf("fed (-want +got):\n%s", d)
+	}
+	if len(p.Opaque) != 6 {
+		t.Errorf("opaque = %v", p.Opaque)
+	}
+}

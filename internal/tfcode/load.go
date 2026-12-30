@@ -764,6 +764,26 @@ func providerOf(typ string) string {
 	return prefix
 }
 
+// callArguments are arguments of a module call that hand nothing to the
+// module.
+var callArguments = map[string]bool{"source": true, "version": true, "providers": true, "depends_on": true}
+
+// fed reports whether a module call hands the module a resource of this
+// project, or the output of another module, which may be one.
+func (s *scope) fed(c *block) bool {
+	for name, a := range c.body.Attributes {
+		if callArguments[name] {
+			continue
+		}
+		for _, ref := range s.refs(a.Expr, nil, 0) {
+			if !strings.HasPrefix(ref, plan.UnresolvedPrefix) || strings.HasPrefix(ref, plan.UnresolvedPrefix+"module.") {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // call expands one module call.
 func (s *scope) call(c *block) {
 	addr := s.prefix("module." + c.name)
@@ -786,6 +806,12 @@ func (s *scope) call(c *block) {
 	}
 	if child == nil {
 		s.l.out.Opaque = append(s.l.out.Opaque, addr)
+		if s.fed(c) {
+			if s.l.out.OpaqueFed == nil {
+				s.l.out.OpaqueFed = map[string]bool{}
+			}
+			s.l.out.OpaqueFed[addr] = true
+		}
 		return
 	}
 	for _, in := range s.instances(c.body) {

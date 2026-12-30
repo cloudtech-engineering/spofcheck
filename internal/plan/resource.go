@@ -46,6 +46,10 @@ type Plan struct {
 	// Opaque lists the module calls whose source could not be read, so
 	// their resources are missing. Only code input sets it.
 	Opaque []string
+	// OpaqueFed marks the entries of Opaque whose call is handed a resource
+	// of this project or the output of another module. Only such a module
+	// can be configured around a resource that is outside it.
+	OpaqueFed map[string]bool
 }
 
 // KindCode is the Kind of input read from *.tf files instead of from
