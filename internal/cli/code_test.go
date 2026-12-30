@@ -75,7 +75,7 @@ func TestCodeScan(t *testing.T) {
 		"min_size is not a fixed value in the code",
 		"module.network could not be read",
 		"Code scan: spofcheck read the *.tf files and ran nothing.",
-		"2 checks were left undecided",
+		"2 checks were skipped",
 		"terraform show -json > state.json && spofcheck scan state.json",
 		"1 module was not read because the source is not on disk (dev: module.network). `terraform\nget` downloads modules",
 		"(count or for_each)",

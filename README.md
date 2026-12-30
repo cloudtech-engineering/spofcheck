@@ -45,7 +45,7 @@ That reads the `*.tf` files below the current directory and reports what the cod
 | **Plan** | `spofcheck scan plan.json` | `terraform show -json tfplan` | What will exist after the change, with every variable, module and default resolved. The one to run in CI on a pull request |
 | **State** | `spofcheck scan terraform.tfstate` | The state, as a file or from `terraform show -json` | What is deployed now, including settings made outside this code |
 
-A code scan never guesses. Where a value comes from a variable without a value, a data source, a module that is not on disk or an attribute of another resource, the check is **skipped**, and the report lists it with the reason. The more of your configuration is passed in from outside, the more a code scan skips, and the more the next level adds. The end of every code scan says how many checks were left undecided and how to decide them.
+A code scan never guesses. Where a value comes from a variable without a value, a data source, a module that is not on disk or an attribute of another resource, the check is **skipped**, and the report lists it with the reason. The more of your configuration is passed in from outside, the more a code scan skips, and the more the next level adds. The end of every code scan says how many checks were skipped and how to decide the ones a deeper scan can decide.
 
 Three things to know about a code scan:
 

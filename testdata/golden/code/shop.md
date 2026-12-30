@@ -60,7 +60,7 @@ Checks that could not be decided from the code.
 
 spofcheck read the *.tf files and ran nothing. It reports what the code itself fixes, using the defaults of variables and the values in terraform.tfvars and *.auto.tfvars. Values given on the command line or by a pipeline are not seen.
 
-2 checks were left undecided, because the value comes from a variable, a module, a data source or another resource. A scan of the plan or of the state decides them, and the state also shows what is deployed, not only what is written:
+2 checks were skipped; each is listed with its reason. Where the reason is a value the code does not fix (it comes from a variable, a module, a data source or another resource), a scan of the plan or of the state decides the check. The state also shows what is deployed, not only what is written:
 
 ```
 terraform show -json > state.json && spofcheck scan state.json
