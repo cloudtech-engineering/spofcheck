@@ -200,7 +200,7 @@ func TestEstateReportIsNotARowPerStack(t *testing.T) {
 		for _, want := range []string{
 			"Checked 7 of 15 resources.",
 			"7 findings (4 high, 3 medium, 0 low) · 2 in non-production stacks",
-			"development, test or staging environment",
+			"development, test, QA or staging environment",
 			"may be a deliberate choice",
 			"1 other stack with no findings: 1 contains nothing spofcheck checks.",
 			"SPOF-GCP-002",

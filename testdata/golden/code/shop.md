@@ -14,7 +14,7 @@ Checked 9 of 15 resources. The other 6 are of a type no rule covers; `spofcheck 
 
 ### Findings in non-production stacks
 
-These stacks have "dev", "test" or "staging" in their name. The risks are real, but in a development, test or staging environment they may be a deliberate choice. If they are, record them under `ignore` in `.spofcheck.yaml`.
+These stacks have "dev", "test", "qa" or "staging" in their name. The risks are real, but in a development, test, QA or staging environment they may be a deliberate choice. If they are, record them under `ignore` in `.spofcheck.yaml`.
 
 | Stack | Severity | Rule | Resource | What is wrong | Fix |
 |---|---|---|---|---|---|

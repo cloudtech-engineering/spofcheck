@@ -23,8 +23,8 @@ MEDIUM  SPOF-AWS-010  aws_vpc_endpoint.ecr
 
 dev  (4 resources, score 44/100)
 --------------------------------
-But: "dev" in the stack name suggests a development, test or staging environment, where this
-may be a deliberate choice. If it is, record it under ignore in .spofcheck.yaml.
+But: "dev" in the stack name suggests a development, test, QA or staging environment, where
+this may be a deliberate choice. If it is, record it under ignore in .spofcheck.yaml.
 
 HIGH    SPOF-AWS-002  module.orders.aws_db_instance.this
         RDS instance has no automated backups (backup_retention_period = 0). Data cannot be restored

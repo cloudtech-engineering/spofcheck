@@ -107,12 +107,12 @@ type Report struct {
 	Unread []string
 }
 
-// nonProdWords are the name parts that mark a development, test or staging
+// nonProdWords are the name parts that mark a development, test, QA or staging
 // environment. The list is short on purpose: a word such as "sandbox" or
 // "migration" means different things in different companies.
 var nonProdWords = map[string]bool{
 	"dev": true, "development": true, "test": true, "tests": true, "testing": true,
-	"staging": true, "stage": true,
+	"staging": true, "stage": true, "qa": true,
 }
 
 // NonProduction returns the word in a stack name that marks it as a

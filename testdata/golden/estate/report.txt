@@ -43,8 +43,8 @@ MEDIUM  SPOF-GCP-008  google_container_node_pool.default
 
 gcp/cloud-dev/europe-west4/gke  (2 resources, score 27/100)
 -----------------------------------------------------------
-But: "dev" in the stack name suggests a development, test or staging environment, where this
-may be a deliberate choice. If it is, record it under ignore in .spofcheck.yaml.
+But: "dev" in the stack name suggests a development, test, QA or staging environment, where
+this may be a deliberate choice. If it is, record it under ignore in .spofcheck.yaml.
 
 HIGH    SPOF-GCP-005  google_container_cluster.sandbox
         GKE cluster is zonal: the control plane and, by default, the nodes are in the single zone

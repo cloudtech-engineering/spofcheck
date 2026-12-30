@@ -194,6 +194,8 @@ func TestNonProduction(t *testing.T) {
 		"gcp/axon-server-testing":                         "testing",
 		"aws/customcluster_test/eks":                      "test",
 		"aws/Dev/network":                                 "dev",
+		"terraform/aws-eu-qa/ec-redis/java":               "qa",
+		"terraform/aws-eu-prod/apps/qa-tools-admin":       "qa",
 		"environments/odyssey-staging":                    "staging",
 		"gcp/stage/network":                               "stage",
 		"environments/odyssey-migration":                  "",
