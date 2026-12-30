@@ -2,7 +2,7 @@
 
 ## Reporting a problem
 
-Please report a security problem in private, not in a public issue: open the repository's **Security** tab on GitHub and choose **Report a vulnerability**. You will get an answer within a few working days.
+Please report a security problem in private, not in a public issue: open the repository's **Security** tab on GitHub and choose **Report a vulnerability**, or write to security@cloudtech.engineering. You will get an answer within a few working days.
 
 Things that count as a security problem in `spofcheck`:
 
