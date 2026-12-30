@@ -236,6 +236,23 @@ type group struct {
 	Resources []string
 }
 
+// maxListed is how many resources of one finding or skip the text and
+// Markdown reports list by name. The JSON output always lists all of them.
+const maxListed = 10
+
+// listed returns the resources to print and how many are left out.
+func listed(resources []string) (show []string, more int) {
+	if len(resources) <= maxListed {
+		return resources, 0
+	}
+	return resources[:maxListed], len(resources) - maxListed
+}
+
+// andMore is the line that stands for the resources left out.
+func andMore(more int) string {
+	return fmt.Sprintf("and %d more (the JSON output lists all)", more)
+}
+
 func grouped(findings []engine.Finding) []group {
 	var out []group
 	for _, f := range findings {
@@ -288,7 +305,7 @@ func skippedFrom(rep *engine.Report) string {
 // stack: the risk is reported as it is, and the reader is told why it may be
 // acceptable there.
 func nonProdNote(word string) string {
-	return fmt.Sprintf("But: %q in the stack name suggests a development, test or staging environment, where this may be a deliberate choice. If it is, record it under ignore in .spofcheck.yaml.", word)
+	return fmt.Sprintf("But: %q in the stack name suggests a development, test, QA or staging environment, where this may be a deliberate choice. If it is, record it under ignore in .spofcheck.yaml.", word)
 }
 
 func scoreText(p *int) string {
@@ -390,8 +407,12 @@ func renderText(w io.Writer, rep *engine.Report, opt Options) error {
 			fmt.Fprintf(&b, "%s%-13s %s\n", paint(sevColor[f.Severity], label), f.Rule.ID, f.Resource)
 		} else {
 			fmt.Fprintf(&b, "%s%-13s %d resources, the same finding for each:\n", paint(sevColor[f.Severity], label), f.Rule.ID, len(f.Resources))
-			for _, addr := range f.Resources {
+			show, more := listed(f.Resources)
+			for _, addr := range show {
 				fmt.Fprintf(&b, "%s  %s\n", indent, addr)
+			}
+			if more > 0 {
+				fmt.Fprintf(&b, "%s  %s\n", indent, andMore(more))
 			}
 		}
 		for _, line := range wrap(f.Message, textWidth) {
@@ -424,8 +445,12 @@ func renderText(w io.Writer, rep *engine.Report, opt Options) error {
 				fmt.Fprintf(&b, "  %-13s %s%s\n", s.RuleID, s.Resource, inStack(s.Stack))
 			} else {
 				fmt.Fprintf(&b, "  %-13s %d resources, the same reason for each:%s\n", s.RuleID, len(s.Resources), inStack(s.Stack))
-				for _, addr := range s.Resources {
+				show, more := listed(s.Resources)
+				for _, addr := range show {
 					fmt.Fprintf(&b, "%s  %s\n", indent, addr)
+				}
+				if more > 0 {
+					fmt.Fprintf(&b, "%s  %s\n", indent, andMore(more))
 				}
 			}
 			for _, line := range wrap(s.Reason, textWidth) {
@@ -668,9 +693,13 @@ func renderMarkdown(w io.Writer, rep *engine.Report, opt Options) error {
 				if multi {
 					fmt.Fprintf(&b, "| %s ", mdEscape(f.Stack))
 				}
-				cells := make([]string, len(f.Resources))
-				for i, addr := range f.Resources {
+				show, more := listed(f.Resources)
+				cells := make([]string, len(show))
+				for i, addr := range show {
 					cells[i] = "`" + mdEscape(addr) + "`"
+				}
+				if more > 0 {
+					cells = append(cells, andMore(more))
 				}
 				fmt.Fprintf(&b, "| %s | %s | %s | %s | %s |\n",
 					strings.ToUpper(f.Severity.String()), f.Rule.ID, strings.Join(cells, "<br>"), mdEscape(f.Message), mdEscape(f.Rule.Remediation))
@@ -683,7 +712,7 @@ func renderMarkdown(w io.Writer, rep *engine.Report, opt Options) error {
 			table(rep.Findings[:split])
 		}
 		if split < len(rep.Findings) {
-			b.WriteString("### Findings in non-production stacks\n\nThese stacks have \"dev\", \"test\" or \"staging\" in their name. The risks are real, but in a development, test or staging environment they may be a deliberate choice. If they are, record them under `ignore` in `.spofcheck.yaml`.\n\n")
+			b.WriteString("### Findings in non-production stacks\n\nThese stacks have \"dev\", \"test\", \"qa\" or \"staging\" in their name. The risks are real, but in a development, test, QA or staging environment they may be a deliberate choice. If they are, record them under `ignore` in `.spofcheck.yaml`.\n\n")
 			table(rep.Findings[split:])
 		}
 	}
@@ -741,7 +770,12 @@ func renderMarkdown(w io.Writer, rep *engine.Report, opt Options) error {
 	if len(rep.Skipped) > 0 {
 		fmt.Fprintf(&b, "### Skipped\n\nChecks that could not be decided from %s.\n\n| Rule | Resource | Reason |\n|---|---|---|\n", skippedFrom(rep))
 		for _, s := range groupedSkips(rep.Skipped) {
-			fmt.Fprintf(&b, "| %s | `%s`%s | %s |\n", s.RuleID, strings.Join(s.Resources, "`<br>`"), mdEscape(inStack(s.Stack)), mdEscape(s.Reason))
+			show, more := listed(s.Resources)
+			cell := "`" + strings.Join(show, "`<br>`") + "`"
+			if more > 0 {
+				cell += "<br>" + andMore(more)
+			}
+			fmt.Fprintf(&b, "| %s | %s%s | %s |\n", s.RuleID, cell, mdEscape(inStack(s.Stack)), mdEscape(s.Reason))
 		}
 		b.WriteString("\n")
 	}

@@ -3,6 +3,7 @@ package report
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -143,5 +144,32 @@ func TestWrap(t *testing.T) {
 		if len(l) > 92 {
 			t.Errorf("line too long: %q", l)
 		}
+	}
+}
+
+// A finding that covers many resources names the first ones and counts the
+// rest, in text and Markdown. JSON keeps every one.
+func TestLongListsAreCut(t *testing.T) {
+	rep := sample()
+	first := rep.Findings[0]
+	rep.Findings = nil
+	for i := 0; i < 25; i++ {
+		f := first
+		f.Resource = fmt.Sprintf("aws_s3_bucket.logs[%02d]", i)
+		rep.Findings = append(rep.Findings, f)
+	}
+	for _, format := range []string{"text", "markdown"} {
+		out := render(t, format, rep, Options{})
+		for _, want := range []string{"aws_s3_bucket.logs[09]", "and 15 more (the JSON output lists all)"} {
+			if !strings.Contains(out, want) {
+				t.Errorf("%s lacks %q:\n%s", format, want, out)
+			}
+		}
+		if strings.Contains(out, "aws_s3_bucket.logs[10]") {
+			t.Errorf("%s lists more than %d resources:\n%s", format, maxListed, out)
+		}
+	}
+	if out := render(t, "json", rep, Options{}); !strings.Contains(out, "aws_s3_bucket.logs[24]") {
+		t.Errorf("json must list every resource:\n%s", out)
 	}
 }
