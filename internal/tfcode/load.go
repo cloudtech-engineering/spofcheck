@@ -417,7 +417,12 @@ func (s *scope) refs(expr hcl.Expression, extra map[string]cty.Value, depth int)
 		root := t.RootName()
 		name, hasName := secondName(t)
 		switch root {
-		case "count", "each", "path", "terraform", "self":
+		case "each":
+			// each.value of a for_each over a resource is that resource.
+			if ref, ok := extra[eachRef]; ok && hasName && name == "value" {
+				add(s.prefix(ref.AsString()))
+			}
+		case "count", "path", "terraform", "self":
 		case "var":
 			switch {
 			case !hasName:
@@ -495,8 +500,56 @@ type instance struct {
 	unknown bool // the number of instances is not decided by the files
 }
 
+// eachRef is the key under which an instance's extra values carry the
+// address of the resource instance that each.value stands for, when the
+// block has for_each = <another resource>.
+const eachRef = "spofcheck_each_ref"
+
 // instances expands the count or for_each of a block.
 func (s *scope) instances(body *hclsyntax.Body) []instance {
+	return s.instancesAt(body, 0)
+}
+
+// overResource expands for_each = type.name, where type.name is a resource
+// of this module that itself has a for_each the files decide: one instance
+// per instance of that resource, with the same keys.
+func (s *scope) overResource(expr hcl.Expression, depth int) ([]instance, bool) {
+	t, ok := expr.(*hclsyntax.ScopeTraversalExpr)
+	if !ok || len(t.Traversal) != 2 || depth >= maxDepth {
+		return nil, false
+	}
+	name, ok := secondName(t.Traversal)
+	if !ok {
+		return nil, false
+	}
+	typ := t.Traversal.RootName()
+	for _, b := range s.mod.resources {
+		if b.typ != typ || b.name != name {
+			continue
+		}
+		if _, ok := b.body.Attributes["for_each"]; !ok {
+			return nil, false
+		}
+		out := []instance{}
+		for _, in := range s.instancesAt(b.body, depth+1) {
+			each, ok := in.extra["each"]
+			if in.unknown || !ok || !each.IsKnown() || !each.Type().IsObjectType() || !each.Type().HasAttribute("key") {
+				return nil, false
+			}
+			out = append(out, instance{
+				suffix: in.suffix,
+				extra: map[string]cty.Value{
+					"each":  cty.ObjectVal(map[string]cty.Value{"key": each.GetAttr("key"), "value": cty.DynamicVal}),
+					eachRef: cty.StringVal(typ + "." + name + in.suffix),
+				},
+			})
+		}
+		return out, true
+	}
+	return nil, false
+}
+
+func (s *scope) instancesAt(body *hclsyntax.Body, depth int) []instance {
 	if a, ok := body.Attributes["count"]; ok {
 		v := s.eval(a.Expr, nil)
 		if !v.IsKnown() || v.IsNull() || v.Type() != cty.Number {
@@ -514,6 +567,9 @@ func (s *scope) instances(body *hclsyntax.Body) []instance {
 	}
 	if a, ok := body.Attributes["for_each"]; ok {
 		unknown := []instance{{unknown: true, extra: map[string]cty.Value{"each": cty.DynamicVal}}}
+		if out, ok := s.overResource(a.Expr, depth); ok {
+			return out
+		}
 		v := s.eval(a.Expr, nil)
 		if !v.IsKnown() || v.IsNull() || !v.CanIterateElements() {
 			return unknown

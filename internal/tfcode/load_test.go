@@ -396,3 +396,44 @@ resource "aws_route" "mixed" {
 		}
 	}
 }
+
+// for_each over another resource gives one instance per instance of that
+// resource, and each.value refers to it.
+func TestForEachOverResource(t *testing.T) {
+	p := load(t, map[string]string{"main.tf": `
+variable "subnets" { default = { a = "10.0.0.0/24", b = "10.0.1.0/24" } }
+variable "n"       {}
+resource "aws_subnet" "private" {
+  for_each   = var.subnets
+  cidr_block = each.value
+}
+resource "aws_route_table" "private" {
+  for_each = var.subnets
+}
+resource "aws_route_table_association" "private" {
+  for_each       = aws_subnet.private
+  subnet_id      = each.value.id
+  route_table_id = aws_route_table.private[each.key].id
+}
+resource "aws_instance" "many" {
+  count = var.n
+}
+resource "aws_eip" "undecided" {
+  for_each = aws_instance.many
+}
+`})
+	a := find(t, p, `aws_route_table_association.private["b"]`)
+	if a.CountUnknown {
+		t.Error("the number of associations is decided by the code")
+	}
+	if d := cmp.Diff([]string{`aws_subnet.private["b"]`}, a.Refs["subnet_id"]); d != "" {
+		t.Errorf("subnet_id (-want +got):\n%s", d)
+	}
+	if d := cmp.Diff([]string{`aws_route_table.private["b"]`}, a.Refs["route_table_id"]); d != "" {
+		t.Errorf("route_table_id (-want +got):\n%s", d)
+	}
+	// The resource iterated over has no for_each the files decide.
+	if !find(t, p, "aws_eip.undecided").CountUnknown {
+		t.Error("aws_eip.undecided should be flagged as undecided")
+	}
+}
