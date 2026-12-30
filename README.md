@@ -32,16 +32,36 @@ Reliability checks do exist inside security scanners, but they are scattered amo
 
 ```bash
 cd path/to/terraform/repo
-spofcheck scan .
+spofcheck scan
 ```
 
 That reads the `*.tf` files below the current directory and reports what the code itself fixes. It needs nothing else: no `terraform init`, no credentials, no state.
+
+At a terminal you get a short recap, and the full report is written to `spofcheck-report.md`:
+
+```
+spofcheck v0.1.0 · 12 stacks · 640 resources · aws, google
+Checked 58 of 640 resources. The other 582 are of a type no rule covers; `spofcheck inventory`
+lists them.
+
+  3 HIGH   21 MEDIUM   0 LOW     4 checks skipped     score 57/100
+
+  HIGH    GKE cluster is zonal                          2
+  HIGH    RDS instance is not Multi-AZ                  1
+  MEDIUM  Persistent disk has no snapshot schedule      14
+  MEDIUM  Virtual machines run in a single zone         7
+
+9 of the 24 findings are in dev, test or staging stacks.
+Report written to spofcheck-report.md
+```
+
+When the output is piped or redirected, as in CI, the full report goes to stdout and no file is written. `--format` and `--output` always do what they say; see [Usage](#usage).
 
 ### Three levels of scan
 
 | Scan | Command | Reads | Decides |
 |---|---|---|---|
-| **Code** | `spofcheck scan .` | `*.tf` files | What is written as a fixed value: literals, variables with a default or a value in `terraform.tfvars`, locals, modules on disk |
+| **Code** | `spofcheck scan` | `*.tf` files | What is written as a fixed value: literals, variables with a default or a value in `terraform.tfvars`, locals, modules on disk |
 | **Plan** | `spofcheck scan plan.json` | `terraform show -json tfplan` | What will exist after the change, with every variable, module and default resolved. The one to run in CI on a pull request |
 | **State** | `spofcheck scan terraform.tfstate` | The state, as a file or from `terraform show -json` | What is deployed now, including settings made outside this code |
 
@@ -160,7 +180,9 @@ The output holds type names and counts only.
 ## Usage
 
 ```
-spofcheck scan <directory | plan.json | terraform.tfstate>... [flags]
+spofcheck scan [directory | plan.json | terraform.tfstate]... [flags]
+
+Without a path, scan reads the current directory.
 
 Flags:
   --format string     Output format: text, json, markdown (default "text")
@@ -174,6 +196,15 @@ spofcheck inventory <paths>     List the resource types in the input and which r
 spofcheck rules                 List every rule with its severity and category
 spofcheck explain SPOF-AWS-001  Show the reasoning, fix and references for a rule
 ```
+
+With neither `--format` nor `--output`, where the report goes depends on who is reading:
+
+| Run | Result |
+|---|---|
+| At a terminal | A recap on screen, the full report as Markdown in `spofcheck-report.md` in the current directory (overwritten on each run) |
+| Piped, redirected or in CI | The full report as text on stdout, no file |
+
+Add `spofcheck-report.md` to `.gitignore` if you scan inside a repository. `--format text` prints the full report at a terminal, as before.
 
 ### Exit codes
 
@@ -268,7 +299,7 @@ The score runs from 0 to 100 and is the weighted share of applicable checks that
 ## Privacy and trust
 
 - Runs entirely offline. No network access, no telemetry, no update checks.
-- Reads only the files or directories you give it and writes only where you tell it.
+- Reads only the files or directories you give it. Writes one file: the report, to `spofcheck-report.md` in the current directory when run at a terminal, or where `--output` says.
 - Never asks for cloud credentials.
 - A code scan reads `*.tf` and `*.tfvars` files only, and does not evaluate variables marked `sensitive`.
 - Plan and state files can contain secrets. `spofcheck` never prints attribute values other than the ones a rule evaluates, and none of the built-in rules evaluate sensitive attributes.

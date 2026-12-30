@@ -175,6 +175,7 @@ Added on 2026-12-29 at the maintainer's request, after the scans of a real estat
 
 - The JSON output follows the schema below exactly and has no footer field. Text and Markdown end with the one-line footer.
 - The text report lists skipped checks and ignored findings with their reasons, above the score.
+- Added on 2026-12-30, at the maintainer's request: `spofcheck scan` without a path reads the current directory. When stdout is a terminal and neither `--format` nor `--output` is given, scan prints a recap (header, coverage, counts by severity with the score, one line per failed rule with the number of resources, the count of non-production findings) and writes the full Markdown report to `spofcheck-report.md` in the current directory. When stdout is not a terminal, or either flag is given, the behaviour is as before: nothing is written unless `--output` says so. Medium severity is orange on a 256-colour terminal and yellow otherwise.
 - Changed on 2026-12-29, after the first scan of a real estate (94 stacks, 1662 resources, 4 findings) produced a report that was mostly rows of stacks nothing applied to. Text and Markdown now:
   - state coverage under the header: how many of the resources read are of a type a rule applies to;
   - carry a "What was checked" table: per rule, how many resources passed, failed (ignored findings count as failed here) and were skipped;

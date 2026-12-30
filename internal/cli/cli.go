@@ -59,7 +59,7 @@ reliability risks on AWS, Azure and Google Cloud, and in Kubernetes workloads
 managed with Terraform. It runs offline, needs no credentials and runs
 nothing, not even Terraform.
 
-  spofcheck scan .            the *.tf files below this directory
+  spofcheck scan              the *.tf files below this directory
   spofcheck scan plan.json    a plan, from "terraform show -json tfplan"
   spofcheck scan state.json   a state, from "terraform show -json"`,
 		SilenceUsage:  true,
@@ -102,17 +102,42 @@ func parseProviders(in []string) ([]string, error) {
 	return out, nil
 }
 
+// DefaultReport is the file a scan writes its report to when it is run at a
+// terminal without --format or --output.
+const DefaultReport = "spofcheck-report.md"
+
+// isTerminal reports whether w is a terminal a person is looking at. A
+// variable so that tests can stand in for one.
+var isTerminal = func(w io.Writer) bool {
+	f, ok := w.(*os.File)
+	if !ok {
+		return false
+	}
+	st, err := f.Stat()
+	return err == nil && st.Mode()&os.ModeCharDevice != 0
+}
+
+// colors says whether to colour output on w, and whether the terminal has
+// 256 colours. NO_COLOR switches colour off (https://no-color.org).
+func colors(w io.Writer) (color, orange bool) {
+	if !isTerminal(w) || os.Getenv("NO_COLOR") != "" {
+		return false, false
+	}
+	return true, strings.Contains(os.Getenv("TERM"), "256color") || os.Getenv("COLORTERM") != ""
+}
+
 func newScan(version string, stdout, stderr io.Writer) *cobra.Command {
 	var (
 		format, output, failOn, configPath, input string
 		providers                                 []string
 	)
 	cmd := &cobra.Command{
-		Use:   "scan <directory | plan.json | terraform.tfstate>...",
+		Use:   "scan [directory | plan.json | terraform.tfstate]...",
 		Short: "Scan Terraform code, a plan or a state and report reliability risks",
-		Long: `Scan Terraform code, a plan or a state. There are three levels:
+		Long: `Scan Terraform code, a plan or a state. Without arguments it scans the
+current directory. There are three levels:
 
-  Code   spofcheck scan .
+  Code   spofcheck scan
          Reads the *.tf files below a directory. Needs nothing else. Decides
          what the code writes as a fixed value, and skips what comes from a
          variable without a value, a data source, a module that is not on
@@ -132,15 +157,17 @@ A directory with *.tf files is read as code. A directory without them is
 searched for *.tfstate and *.json files, each one a stack named after its
 folder. --input code or --input state settles it when a directory holds both.
 
+At a terminal, with neither --format nor --output, scan prints a short recap
+and writes the full report to spofcheck-report.md in the current directory.
+When the output is piped or redirected, as in CI, the full report goes to
+stdout. --format and --output always do what they say.
+
 Exit codes: 0 no findings at or above --fail-on, 1 findings at or above
 --fail-on, 2 the input could not be read or parsed.`,
-		Args: func(_ *cobra.Command, args []string) error {
-			if len(args) == 0 {
-				return errors.New("scan needs a directory or a file: `spofcheck scan .` reads the Terraform code below the current directory")
-			}
-			return nil
-		},
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if len(args) == 0 {
+				args = []string{"."}
+			}
 			validFormat := false
 			for _, f := range report.Formats {
 				validFormat = validFormat || f == format
@@ -183,21 +210,37 @@ Exit codes: 0 no findings at or above --fail-on, 1 findings at or above
 				rep = engine.RunAll(multi, opts)
 			}
 
+			color, orange := colors(stdout)
+			if isTerminal(stdout) && !cmd.Flags().Changed("format") && !cmd.Flags().Changed("output") {
+				f, err := os.Create(DefaultReport)
+				if err != nil {
+					return fmt.Errorf("cannot write the report to %s: %w (use --output to write it elsewhere, or --format text to print it)", DefaultReport, err)
+				}
+				defer f.Close()
+				if err := report.Render(f, "markdown", rep, report.Options{Version: version}); err != nil {
+					return err
+				}
+				if err := report.Recap(stdout, rep, report.Options{Version: version, Color: color, Orange: orange}); err != nil {
+					return err
+				}
+				fmt.Fprintf(stdout, "Report written to %s\n", DefaultReport)
+				if threshold != 0 && rep.Worst() >= threshold {
+					return errFindings
+				}
+				return nil
+			}
+
 			out := stdout
-			color := false
 			if output != "" {
+				color = false
 				f, err := os.Create(output)
 				if err != nil {
 					return fmt.Errorf("cannot write the report to %s: %w", output, err)
 				}
 				defer f.Close()
 				out = f
-			} else if f, isFile := stdout.(*os.File); isFile && os.Getenv("NO_COLOR") == "" {
-				if st, err := f.Stat(); err == nil {
-					color = st.Mode()&os.ModeCharDevice != 0
-				}
 			}
-			if err := report.Render(out, format, rep, report.Options{Version: version, Color: color}); err != nil {
+			if err := report.Render(out, format, rep, report.Options{Version: version, Color: color, Orange: orange}); err != nil {
 				return err
 			}
 			if output != "" {

@@ -42,3 +42,4 @@ go.work.sum
 /tfplan
 *.tfplan
 /spofcheck.md
+spofcheck-report.md
