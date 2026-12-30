@@ -2,7 +2,7 @@
 
 spofcheck test · 2 stacks · 15 resources · aws
 
-**5 findings (3 high, 2 medium, 0 low) · 2 in dev or test stacks · 2 checks skipped**
+**5 findings (3 high, 2 medium, 0 low) · 2 in non-production stacks · 2 checks skipped**
 
 Checked 9 of 15 resources. The other 6 are of a type no rule covers; `spofcheck inventory` lists them.
 
@@ -12,9 +12,9 @@ Checked 9 of 15 resources. The other 6 are of a type no rule covers; `spofcheck 
 | prod | MEDIUM | SPOF-AWS-009 | `aws_s3_bucket.uploads` | Bucket has no versioning: it is not enabled on the bucket and no aws_s3_bucket_versioning in this Terraform project turns it on. A deleted or overwritten object cannot be restored. | Add an aws_s3_bucket_versioning resource for the bucket with status = "Enabled". If the contents can be recreated, record that under ignore in .spofcheck.yaml |
 | prod | MEDIUM | SPOF-AWS-010 | `aws_vpc_endpoint.ecr` | Interface endpoint for com.amazonaws.eu-west-1.ecr.api has network interfaces in one availability zone only (eu-west-1a). If that zone fails, nothing in the VPC can reach the service through the endpoint. | List subnets in two or more availability zones in subnet_ids |
 
-### Findings in dev or test stacks
+### Findings in non-production stacks
 
-These stacks have "dev" or "test" in their name. The risks are real, but in a development or test environment they may be a deliberate choice. If they are, record them under `ignore` in `.spofcheck.yaml`.
+These stacks have "dev", "test" or "staging" in their name. The risks are real, but in a development, test or staging environment they may be a deliberate choice. If they are, record them under `ignore` in `.spofcheck.yaml`.
 
 | Stack | Severity | Rule | Resource | What is wrong | Fix |
 |---|---|---|---|---|---|
@@ -45,7 +45,7 @@ These stacks have "dev" or "test" in their name. The risks are real, but in a de
 | Stack | Score | High | Medium | Low | Skipped |
 |---|---|---|---|---|---|
 | prod | 56 | 1 | 2 | 0 | 1 |
-| dev (dev or test) | 44 | 2 | 0 | 0 | 1 |
+| dev (non-production) | 44 | 2 | 0 | 0 | 1 |
 
 ### Skipped
 

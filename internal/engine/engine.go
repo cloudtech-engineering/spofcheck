@@ -17,7 +17,7 @@ import (
 type Finding struct {
 	Stack string
 	// NonProd is the word in the stack name that marks it as a development
-	// or test environment ("dev", "test"), or empty.
+	// test or staging environment ("dev", "test", "staging"), or empty.
 	NonProd  string
 	Rule     rules.Meta
 	Severity rules.Severity // after config overrides
@@ -104,13 +104,16 @@ type Report struct {
 	Unread []string
 }
 
-// nonProdWords are the name parts that mark a development or test
-// environment. The list is short on purpose: a word such as "staging" or
-// "sandbox" means different things in different companies.
-var nonProdWords = map[string]bool{"dev": true, "development": true, "test": true, "tests": true, "testing": true}
+// nonProdWords are the name parts that mark a development, test or staging
+// environment. The list is short on purpose: a word such as "sandbox" or
+// "migration" means different things in different companies.
+var nonProdWords = map[string]bool{
+	"dev": true, "development": true, "test": true, "tests": true, "testing": true,
+	"staging": true, "stage": true,
+}
 
 // NonProduction returns the word in a stack name that marks it as a
-// development or test environment, or "" when there is none. Only whole name
+// development, test or staging environment, or "" when there is none. Only whole name
 // parts count: "cloud-dev/gke" matches, "devops/gke" does not.
 func NonProduction(stack string) string {
 	parts := strings.FieldsFunc(strings.ToLower(stack), func(r rune) bool {
@@ -124,7 +127,7 @@ func NonProduction(stack string) string {
 	return ""
 }
 
-// NonProdFindings returns the number of findings in development or test
+// NonProdFindings returns the number of findings in development, test or staging
 // stacks.
 func (r *Report) NonProdFindings() int {
 	n := 0

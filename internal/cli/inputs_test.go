@@ -199,8 +199,8 @@ func TestEstateReportIsNotARowPerStack(t *testing.T) {
 		_, out, _ := run(t, "scan", estateDir, "--format", format, "--fail-on", "none")
 		for _, want := range []string{
 			"Checked 7 of 15 resources.",
-			"7 findings (4 high, 3 medium, 0 low) · 2 in dev or test stacks",
-			"development or test environment",
+			"7 findings (4 high, 3 medium, 0 low) · 2 in non-production stacks",
+			"development, test or staging environment",
 			"may be a deliberate choice",
 			"1 other stack with no findings: 1 contains nothing spofcheck checks.",
 			"SPOF-GCP-002",

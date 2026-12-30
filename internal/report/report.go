@@ -63,7 +63,7 @@ func summary(rep *engine.Report) string {
 	s := fmt.Sprintf("%s (%d high, %d medium, %d low)", plural(len(rep.Findings), "finding", "findings"),
 		rep.Count(rules.High), rep.Count(rules.Medium), rep.Count(rules.Low))
 	if n := rep.NonProdFindings(); n > 0 {
-		s += fmt.Sprintf(" · %d in dev or test stacks", n)
+		s += fmt.Sprintf(" · %d in non-production stacks", n)
 	}
 	if n := len(rep.Skipped); n > 0 {
 		s += " · " + plural(n, "check skipped", "checks skipped")
@@ -243,11 +243,11 @@ func skippedFrom(rep *engine.Report) string {
 	return "this file"
 }
 
-// nonProdNote is the "but" attached to findings in a development or test
+// nonProdNote is the "but" attached to findings in a development, test or staging
 // stack: the risk is reported as it is, and the reader is told why it may be
 // acceptable there.
 func nonProdNote(word string) string {
-	return fmt.Sprintf("But: %q in the stack name suggests a development or test environment, where this may be a deliberate choice. If it is, record it under ignore in .spofcheck.yaml.", word)
+	return fmt.Sprintf("But: %q in the stack name suggests a development, test or staging environment, where this may be a deliberate choice. If it is, record it under ignore in .spofcheck.yaml.", word)
 }
 
 func scoreText(p *int) string {
@@ -411,7 +411,7 @@ func renderText(w io.Writer, rep *engine.Report, opt Options) error {
 			for _, st := range rows {
 				name := st.Name
 				if st.NonProd != "" {
-					name += "  (dev or test)"
+					name += "  (non-production)"
 				}
 				fmt.Fprintf(&b, "  %5s  %4d  %6d  %3d  %7d  %s\n", scoreText(st.Score.Overall), st.High, st.Medium, st.Low, st.Skipped, name)
 			}
@@ -630,7 +630,7 @@ func renderMarkdown(w io.Writer, rep *engine.Report, opt Options) error {
 			table(rep.Findings[:split])
 		}
 		if split < len(rep.Findings) {
-			b.WriteString("### Findings in dev or test stacks\n\nThese stacks have \"dev\" or \"test\" in their name. The risks are real, but in a development or test environment they may be a deliberate choice. If they are, record them under `ignore` in `.spofcheck.yaml`.\n\n")
+			b.WriteString("### Findings in non-production stacks\n\nThese stacks have \"dev\", \"test\" or \"staging\" in their name. The risks are real, but in a development, test or staging environment they may be a deliberate choice. If they are, record them under `ignore` in `.spofcheck.yaml`.\n\n")
 			table(rep.Findings[split:])
 		}
 	}
@@ -667,7 +667,7 @@ func renderMarkdown(w io.Writer, rep *engine.Report, opt Options) error {
 			for _, st := range rows {
 				name := mdEscape(st.Name)
 				if st.NonProd != "" {
-					name += " (dev or test)"
+					name += " (non-production)"
 				}
 				fmt.Fprintf(&b, "| %s | %s | %d | %d | %d | %d |\n", name, scoreText(st.Score.Overall), st.High, st.Medium, st.Low, st.Skipped)
 			}
