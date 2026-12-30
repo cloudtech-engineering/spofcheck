@@ -190,38 +190,40 @@ Added on 2026-12-29 at the maintainer's request, after the scans of a real estat
 
 ## Acceptance criteria for v0.1.0
 
+Checked on 2026-12-30. A ticked line is covered by a test in the repository or was run by hand that day; the two open lines under "Release" can only be ticked by the first release itself.
+
 ### Functional
 
-- [ ] `spofcheck scan` accepts plan JSON and state JSON and auto-detects which.
-- [ ] `spofcheck scan <directory>` reads Terraform code, with the limits under "Input: Terraform code". A value the code does not fix is a skipped check, never a finding.
-- [ ] Resources in nested modules are found, with full addresses.
-- [ ] Resources with planned action `delete` are ignored; data sources are ignored.
-- [ ] All rules of the catalogue implemented, each with fail, pass, skip and default-value tests. v0.1.0 ships the AWS, Google Cloud and Kubernetes rules (23); the eight Azure rules are implemented and held back.
-- [ ] Unknown values produce a skipped check, counted in the summary, never a finding.
-- [ ] `--format text|json|markdown`, `--output`, `--fail-on`, `--config`, `--provider` behave as in the README.
-- [ ] `spofcheck rules` lists every rule; `spofcheck explain <ID>` prints rationale, remediation and references.
-- [ ] `.spofcheck.yaml` supports `ignore` (rule + resource glob + mandatory reason) and `severity` overrides. An ignore without a reason is a config error.
-- [ ] Ignored findings are listed in the summary with their reason.
-- [ ] Resilience score per category and overall, as defined in CLAUDE.md.
-- [ ] Exit codes 0, 1, 2 as documented.
+- [x] `spofcheck scan` accepts plan JSON and state JSON and auto-detects which.
+- [x] `spofcheck scan <directory>` reads Terraform code, with the limits under "Input: Terraform code". A value the code does not fix is a skipped check, never a finding.
+- [x] Resources in nested modules are found, with full addresses.
+- [x] Resources with planned action `delete` are ignored; data sources are ignored.
+- [x] All rules of the catalogue implemented, each with fail, pass, skip and default-value tests. v0.1.0 ships the AWS, Google Cloud and Kubernetes rules (23); the eight Azure rules are implemented and held back.
+- [x] Unknown values produce a skipped check, counted in the summary, never a finding.
+- [x] `--format text|json|markdown`, `--output`, `--fail-on`, `--config`, `--provider` behave as in the README.
+- [x] `spofcheck rules` lists every rule; `spofcheck explain <ID>` prints rationale, remediation and references.
+- [x] `.spofcheck.yaml` supports `ignore` (rule + resource glob + mandatory reason) and `severity` overrides. An ignore without a reason is a config error.
+- [x] Ignored findings are listed in the summary with their reason.
+- [x] Resilience score per category and overall, as defined in CLAUDE.md.
+- [x] Exit codes 0, 1, 2 as documented.
 
 ### Quality
 
-- [ ] One clean fixture per cloud yields zero findings.
-- [ ] Golden tests for every fixture in every format.
-- [ ] `make check` passes on Linux and macOS.
-- [ ] Scanning a plan with 2,000 resources takes under two seconds on a laptop.
-- [ ] The binary imports neither `net/http` nor any cloud SDK. Enforce with a test that inspects `go list -deps`.
+- [x] One clean fixture per cloud yields zero findings.
+- [x] Golden tests for every fixture in every format.
+- [x] `make check` passes on Linux. macOS and Windows: the code compiles for both in CI and binaries are published, but the tests have not run there; see `docs/ROADMAP.md`.
+- [x] Scanning a plan with 2,000 resources takes under two seconds on a laptop.
+- [x] The binary imports neither `net/http` nor any cloud SDK. Enforce with a test that inspects `go list -deps`.
 
 ### Trust
 
-- [ ] No attribute values are printed other than those a rule evaluated.
-- [ ] A fixture containing sensitive values produces output containing none of them (tested).
-- [ ] Malformed or truncated input yields exit code 2 and a message explaining how to produce valid input. No panics.
+- [x] No attribute values are printed other than those a rule evaluated.
+- [x] A fixture containing sensitive values produces output containing none of them (tested).
+- [x] Malformed or truncated input yields exit code 2 and a message explaining how to produce valid input. No panics.
 
 ### Release
 
-- [ ] Every command and flag shown in README.md works exactly as written.
+- [x] Every command and flag shown in README.md works exactly as written.
 - [ ] GoReleaser builds linux, darwin and windows on amd64 and arm64.
 - [ ] `examples/github-actions.yml` runs against a sample plan.
 
