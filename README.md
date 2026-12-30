@@ -252,6 +252,15 @@ The MVP ships with eight rules per cloud, plus rules added after the first scans
 
 A clean report means the obvious structural risks are absent. It does not mean the system is resilient.
 
+### What is verified, and what is not yet
+
+The rules for Google Cloud, AWS and Kubernetes have been run on real Terraform codebases, as code and as state, and their findings compared with what is deployed. Two things have not had that test yet, and are in the pipeline:
+
+- **Azure.** The Azure rules are implemented and tested on written examples, but have not yet been run on a real Azure codebase. Treat their findings as a first pass, and please [open an issue](https://github.com/cloudtech-engineering/spofcheck/issues) when one is wrong.
+- **macOS and Windows.** The tool is built and tested on Linux. It is plain Go with no system dependencies and is expected to work elsewhere, but that is not verified yet.
+
+`docs/ROADMAP.md` lists these and what else is planned.
+
 ## The resilience score
 
 The score runs from 0 to 100 and is the weighted share of applicable checks that pass, per category and overall. High-severity findings weigh more than low ones. It is a way to track a codebase over time, not a certification, and comparing scores between different systems is not meaningful.

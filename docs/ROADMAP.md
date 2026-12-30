@@ -2,6 +2,13 @@
 
 Ideas that are out of scope for the MVP. Nothing here is a promise.
 
+## In the pipeline
+
+Built, but not yet verified the way the rest is. These come before new features.
+
+- **Azure rules on real code.** The eight Azure rules pass their tests on written examples. They have not been run on a real Azure codebase and compared with what is deployed, as the Google Cloud, AWS and Kubernetes rules have.
+- **macOS and Windows.** Tests run on Linux only. Run the test suite and a scan on macOS and Windows, then publish binaries for them.
+
 ## Rules: first candidates for v0.2
 
 Gaps in the equivalence table of `docs/MVP_SPEC.md`:
@@ -26,6 +33,5 @@ Other ideas:
 
 - SARIF output for code scanning dashboards.
 - Code scans: follow module outputs; read `*.tf.json` and override files; take `-var-file` on the command line; say in a finding when it rests on the default of a variable.
-- A JSON field that says which input a report was made from, and one for dev and test findings (both are schema changes).
 - A Homebrew tap and a container image.
 - Custom rules.
