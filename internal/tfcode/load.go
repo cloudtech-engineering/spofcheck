@@ -357,9 +357,54 @@ func secondName(t hcl.Traversal) (string, bool) {
 	return "", false
 }
 
+// indexed finds the references of the form type.name[key] whose key the
+// files decide once count and each are known, such as
+// aws_subnet.public[each.key]. It returns, per type.name, the index suffixes
+// and how many such references there are.
+func (s *scope) indexed(expr hcl.Expression, extra map[string]cty.Value) (suffixes map[string][]string, count map[string]int) {
+	suffixes, count = map[string][]string{}, map[string]int{}
+	node, ok := expr.(hclsyntax.Node)
+	if !ok {
+		return
+	}
+	_ = hclsyntax.VisitAll(node, func(n hclsyntax.Node) hcl.Diagnostics {
+		ix, ok := n.(*hclsyntax.IndexExpr)
+		if !ok {
+			return nil
+		}
+		coll, ok := ix.Collection.(*hclsyntax.ScopeTraversalExpr)
+		if !ok || len(coll.Traversal) != 2 {
+			return nil
+		}
+		name, ok := secondName(coll.Traversal)
+		if !ok {
+			return nil
+		}
+		addr := coll.Traversal.RootName() + "." + name
+		count[addr]++
+		key := s.eval(ix.Key, extra)
+		if key.IsNull() || !key.IsWhollyKnown() {
+			return nil
+		}
+		if suffix := indexSuffix(key); suffix != "" {
+			suffixes[addr] = append(suffixes[addr], suffix)
+		}
+		return nil
+	})
+	return
+}
+
 // refs lists the resources an expression refers to, as addresses. A
 // reference that cannot be followed is listed with plan.UnresolvedPrefix.
-func (s *scope) refs(expr hcl.Expression, depth int) []string {
+// extra holds count and each for the block the expression is in.
+func (s *scope) refs(expr hcl.Expression, extra map[string]cty.Value, depth int) []string {
+	suffixes, indexCount := s.indexed(expr, extra)
+	bare := map[string]int{}
+	for _, t := range expr.Variables() {
+		if name, ok := secondName(t); ok && len(t) == 2 {
+			bare[t.RootName()+"."+name]++
+		}
+	}
 	seen := map[string]bool{}
 	var out []string
 	add := func(a string) {
@@ -390,7 +435,7 @@ func (s *scope) refs(expr hcl.Expression, depth int) []string {
 				add(plan.UnresolvedPrefix + "local." + name)
 				continue
 			}
-			inner := s.refs(e, depth+1)
+			inner := s.refs(e, nil, depth+1)
 			if len(inner) == 0 && !s.local(name).IsWhollyKnown() {
 				add(plan.UnresolvedPrefix + "local." + name)
 			}
@@ -405,6 +450,14 @@ func (s *scope) refs(expr hcl.Expression, depth int) []string {
 				continue
 			}
 			addr := root + "." + name
+			// Every use of this resource in the expression is an index
+			// with a decided key: the reference is to those instances.
+			if n := indexCount[addr]; len(t) == 2 && n > 0 && n == bare[addr] && len(suffixes[addr]) == n {
+				for _, suffix := range suffixes[addr] {
+					add(s.prefix(addr + suffix))
+				}
+				continue
+			}
 			if len(t) > 2 {
 				if ix, ok := t[2].(hcl.TraverseIndex); ok && ix.Key.IsKnown() {
 					addr += indexSuffix(ix.Key)
@@ -531,7 +584,7 @@ func (s *scope) body(b *hclsyntax.Body, extra map[string]cty.Value, path string,
 		}
 		v := s.eval(a.Expr, extra)
 		if !v.IsWhollyKnown() {
-			if refs := s.refs(a.Expr, 0); len(refs) > 0 {
+			if refs := s.refs(a.Expr, extra, 0); len(refs) > 0 {
 				r.Refs[path+name] = refs
 			}
 		}
@@ -691,7 +744,7 @@ func (s *scope) call(c *block) {
 			if given {
 				val = s.eval(a.Expr, in.extra)
 				if !val.IsWhollyKnown() {
-					cs.varRefs[name] = s.refs(a.Expr, 0)
+					cs.varRefs[name] = s.refs(a.Expr, in.extra, 0)
 				}
 			}
 			switch {

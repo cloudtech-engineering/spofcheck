@@ -25,7 +25,7 @@ Other ideas:
 ## Features
 
 - SARIF output for code scanning dashboards.
-- Code scans: follow module outputs; read `*.tf.json` and override files; take `-var-file` on the command line; resolve `x[count.index]` to the matching instance; say in a finding when it rests on the default of a variable.
+- Code scans: follow module outputs; read `*.tf.json` and override files; take `-var-file` on the command line; say in a finding when it rests on the default of a variable.
 - A JSON field that says which input a report was made from, and one for dev and test findings (both are schema changes).
 - A Homebrew tap and a container image.
 - Custom rules.

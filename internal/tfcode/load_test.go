@@ -194,11 +194,11 @@ resource "aws_instance" "each" {
 	if u := find(t, p, "aws_instance.some").Unknown["tags"]; u == nil {
 		t.Error("count.index must be unknown when count is")
 	}
-	// A reference keeps a literal index, and loses one that varies.
+	// A reference keeps a literal index, and one decided by count.index.
 	if d := cmp.Diff([]string{"aws_subnet.private[0]"}, find(t, p, "aws_nat_gateway.one").Refs["subnet_id"]); d != "" {
 		t.Errorf("literal index (-want +got):\n%s", d)
 	}
-	if d := cmp.Diff([]string{"aws_subnet.private"}, find(t, p, "aws_route_table_association.private[1]").Refs["subnet_id"]); d != "" {
+	if d := cmp.Diff([]string{"aws_subnet.private[1]"}, find(t, p, "aws_route_table_association.private[1]").Refs["subnet_id"]); d != "" {
 		t.Errorf("count.index (-want +got):\n%s", d)
 	}
 	ix := plan.NewIndex(p.Resources)
@@ -352,5 +352,47 @@ func TestInspect(t *testing.T) {
 	}
 	if m, _ := Inspect(filepath.Join(dir, "modules", "db")); m.Configured {
 		t.Error("required_providers does not mark a root module")
+	}
+}
+
+// An index decided by each or count names the one instance referred to, not
+// every instance of the block.
+func TestIndexedReferences(t *testing.T) {
+	p := load(t, map[string]string{"main.tf": `
+variable "zones" { default = ["a", "b", "c"] }
+variable "pick"  {}
+resource "aws_subnet" "public" {
+  for_each = toset(var.zones)
+}
+resource "aws_nat_gateway" "this" {
+  for_each  = toset(["a"])
+  subnet_id = aws_subnet.public[each.key].id
+}
+resource "aws_route" "first" {
+  count          = 2
+  nat_gateway_id = aws_nat_gateway.this[var.zones[0]].id
+}
+resource "aws_route" "undecided" {
+  nat_gateway_id = aws_nat_gateway.this[var.pick].id
+}
+resource "aws_route" "mixed" {
+  nat_gateway_id = coalesce(aws_nat_gateway.this["a"].id, one(values(aws_nat_gateway.this)).id)
+}
+`})
+	for addr, want := range map[string][]string{
+		`aws_nat_gateway.this["a"]`: {`aws_subnet.public["a"]`},
+		`aws_route.first[1]`:        {`aws_nat_gateway.this["a"]`},
+		// The key is not decided, or the block is also used whole: the
+		// reference to the block stays.
+		`aws_route.undecided`: {`?var.pick`, `aws_nat_gateway.this`},
+		`aws_route.mixed`:     {`aws_nat_gateway.this`, `aws_nat_gateway.this["a"]`},
+	} {
+		attr := "subnet_id"
+		if strings.HasPrefix(addr, "aws_route") {
+			attr = "nat_gateway_id"
+		}
+		if d := cmp.Diff(want, find(t, p, addr).Refs[attr]); d != "" {
+			t.Errorf("%s refs (-want +got):\n%s", addr, d)
+		}
 	}
 }
