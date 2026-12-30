@@ -224,7 +224,7 @@ Checked on 2026-12-30. A ticked line is covered by a test in the repository or w
 ### Release
 
 - [x] Every command and flag shown in README.md works exactly as written.
-- [ ] GoReleaser builds linux, darwin and windows on amd64 and arm64.
+- [x] GoReleaser builds linux, darwin and windows on amd64 and arm64 (a local snapshot build on 2026-12-30 produced all six archives and the checksums).
 - [ ] `examples/github-actions.yml` runs against a sample plan.
 
 ## JSON output schema (v1)
