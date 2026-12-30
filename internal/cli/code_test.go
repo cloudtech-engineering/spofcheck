@@ -160,3 +160,33 @@ func TestInputFlag(t *testing.T) {
 		t.Errorf("a broken project: exit %d\n%s\n%s", code, errOut, text)
 	}
 }
+
+// Terraform's own files in a module folder (left by `terraform validate`)
+// do not make that module a project.
+func TestModuleFolderIsNotAProject(t *testing.T) {
+	dir := t.TempDir()
+	files := map[string]string{
+		"live/prod/main.tf":                   "provider \"aws\" {}\nresource \"aws_s3_bucket\" \"a\" {}\n",
+		"modules/tracing/main.tf":             "resource \"aws_s3_bucket\" \"b\" {}\n",
+		"modules/tracing/.terraform.lock.hcl": "",
+		"live/scratch/main.tf":                "resource \"aws_s3_bucket\" \"c\" {}\n",
+		"live/scratch/.terraform.lock.hcl":    "",
+	}
+	for name, content := range files {
+		path := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, rep, _ := scanJSON(t, dir)
+	var stacks []string
+	for _, s := range rep.Stacks {
+		stacks = append(stacks, s.Name)
+	}
+	if d := cmp.Diff([]string{"live/prod", "live/scratch"}, stacks); d != "" {
+		t.Fatalf("stacks (-want +got):\n%s", d)
+	}
+}

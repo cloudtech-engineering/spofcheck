@@ -91,8 +91,10 @@ func loadCode(args []string, stderr io.Writer) (single *plan.Plan, multi []engin
 		}
 		uncalled = append(uncalled, d)
 		marked := d.named || d.info.Configured
+		// Terraform also leaves its files in a module somebody ran
+		// `terraform validate` in, so under a modules folder they say nothing.
 		for _, m := range rootMarkers {
-			if _, statErr := os.Stat(filepath.Join(d.path, m)); statErr == nil {
+			if _, statErr := os.Stat(filepath.Join(d.path, m)); statErr == nil && !underModules(d.rel) {
 				marked = true
 			}
 		}
@@ -298,4 +300,14 @@ func loadInputs(args []string, mode string, stderr io.Writer) (single *plan.Plan
 func firstLine(s string) string {
 	line, _, _ := strings.Cut(s, "\n")
 	return line
+}
+
+// underModules reports whether a path has a folder named modules in it.
+func underModules(rel string) bool {
+	for _, part := range strings.Split(filepath.ToSlash(rel), "/") {
+		if part == "modules" {
+			return true
+		}
+	}
+	return false
 }
