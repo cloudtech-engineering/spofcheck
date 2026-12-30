@@ -1,22 +1,11 @@
-spofcheck test · 9 resources · azurerm
-Checked all 9 resources.
+spofcheck test · 9 resources
+Checked 0 of 9 resources. The other 9 are of a type no rule covers; `spofcheck inventory`
+lists them. 9 Azure resources were not checked: the Azure rules are not part of this
+release.
 
 No findings.
 
-What was checked:
-  RULE           PASSED  FAILED  SKIPPED  CHECK
-  SPOF-AZ-001         2       0        0  Virtual machine has no availability zone, availability set or scale set
-  SPOF-AZ-002         2       0        0  Scale set is not spread across availability zones
-  SPOF-AZ-003         2       0        0  Flexible server has no zone-redundant high availability
-  SPOF-AZ-004         2       0        0  Flexible server backups are not geo-redundant
-  SPOF-AZ-005         1       0        0  Storage account is locally redundant
-  SPOF-AZ-006         1       0        0  Storage account has neither blob versioning nor blob soft delete
-  SPOF-AZ-007         1       0        0  Key Vault has no purge protection
-  SPOF-AZ-008         1       0        0  AKS cluster can run on one zone, one node or without an uptime SLA
-
-Resilience score: 100/100
-  Redundancy       100  Data protection  100
-  Change safety    100  Capacity         100
+Resilience score: n/a (no checks applied)
 
 0 findings (0 high, 0 medium, 0 low)
 

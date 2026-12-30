@@ -119,6 +119,33 @@ func summary(rep *engine.Report) string {
 // estate reads far more resources than it judges, and the report has to say
 // so: "no findings" only speaks for the resources that were checked.
 func coverage(rep *engine.Report) string {
+	text := covered(rep)
+	if note := AzureNote(rep); note != "" {
+		text += " " + note
+	}
+	return text
+}
+
+// AzureNote says that Azure resources were read and not checked. Without it
+// "no findings" on an Azure project would read as a clean result.
+func AzureNote(rep *engine.Report) string {
+	n := 0
+	for _, t := range rep.Types {
+		if t.Provider == "azurerm" {
+			n += t.Count
+		}
+	}
+	if n == 0 {
+		return ""
+	}
+	verb := "were"
+	if n == 1 {
+		verb = "was"
+	}
+	return fmt.Sprintf("%s %s not checked: the Azure rules are not part of this release.", plural(n, "Azure resource", "Azure resources"), verb)
+}
+
+func covered(rep *engine.Report) string {
 	if rep.ResourcesScanned == 0 {
 		return "The input contains no resources."
 	}

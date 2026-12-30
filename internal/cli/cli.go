@@ -18,7 +18,6 @@ import (
 
 	// Rule packages register their rules in init().
 	_ "github.com/cloudtech-engineering/spofcheck/internal/rules/aws"
-	_ "github.com/cloudtech-engineering/spofcheck/internal/rules/azure"
 	_ "github.com/cloudtech-engineering/spofcheck/internal/rules/gcp"
 	_ "github.com/cloudtech-engineering/spofcheck/internal/rules/kubernetes"
 )
@@ -55,7 +54,7 @@ func newRoot(version string, stdout, stderr io.Writer) *cobra.Command {
 		Use:   "spofcheck",
 		Short: "Find the single points of failure in your Terraform",
 		Long: `spofcheck reads Terraform or OpenTofu code, a plan or a state, and reports
-reliability risks on AWS, Azure and Google Cloud, and in Kubernetes workloads
+reliability risks on AWS and Google Cloud, and in Kubernetes workloads
 managed with Terraform. It runs offline, needs no credentials and runs
 nothing, not even Terraform.
 
@@ -86,16 +85,20 @@ func newVersion(version string, stdout io.Writer) *cobra.Command {
 
 // providerAliases maps what people type to Terraform provider names.
 var providerAliases = map[string]string{
-	"aws": "aws", "azurerm": "azurerm", "azure": "azurerm", "google": "google", "gcp": "google",
+	"aws": "aws", "google": "google", "gcp": "google",
 	"kubernetes": "kubernetes", "k8s": "kubernetes",
 }
 
 func parseProviders(in []string) ([]string, error) {
 	var out []string
 	for _, p := range in {
-		name, ok := providerAliases[strings.ToLower(strings.TrimSpace(p))]
+		key := strings.ToLower(strings.TrimSpace(p))
+		if key == "azure" || key == "azurerm" {
+			return nil, fmt.Errorf("the Azure rules are not part of this release: use aws, google or kubernetes")
+		}
+		name, ok := providerAliases[key]
 		if !ok {
-			return nil, fmt.Errorf("unknown provider %q: use aws, azurerm, google or kubernetes", p)
+			return nil, fmt.Errorf("unknown provider %q: use aws, google or kubernetes", p)
 		}
 		out = append(out, name)
 	}
@@ -224,6 +227,9 @@ Exit codes: 0 no findings at or above --fail-on, 1 findings at or above
 				if err := report.Recap(stdout, rep, report.Options{Version: version, Color: color, Orange: orange}); err != nil {
 					return err
 				}
+				if note := report.AzureNote(rep); note != "" {
+					fmt.Fprintln(stdout, note)
+				}
 				fmt.Fprintf(stdout, "For the whole report check: %s\n", DefaultReport)
 				if threshold != 0 && rep.Worst() >= threshold {
 					return errFindings
@@ -258,7 +264,7 @@ Exit codes: 0 no findings at or above --fail-on, 1 findings at or above
 	cmd.Flags().StringVar(&failOn, "fail-on", "high", "Exit non-zero at or above this severity: low, medium, high, none")
 	cmd.Flags().StringVar(&configPath, "config", defaultConfig, "Path to config file")
 	cmd.Flags().StringVar(&input, "input", inputAuto, "What to read in a directory: code (*.tf files), state (plan and state files), or auto (code when there is any)")
-	cmd.Flags().StringSliceVar(&providers, "provider", nil, "Limit to providers: aws, azurerm, google, kubernetes")
+	cmd.Flags().StringSliceVar(&providers, "provider", nil, "Limit to providers: aws, google, kubernetes")
 	return cmd
 }
 
@@ -314,7 +320,7 @@ The output holds type names and counts only: no names, addresses or values.`,
 			return err
 		},
 	}
-	cmd.Flags().StringSliceVar(&providers, "provider", nil, "Limit to providers: aws, azurerm, google, kubernetes")
+	cmd.Flags().StringSliceVar(&providers, "provider", nil, "Limit to providers: aws, google, kubernetes")
 	return cmd
 }
 

@@ -7,147 +7,24 @@
   "input": "plan",
   "summary": {
     "resources_scanned": 12,
-    "providers": [
-      "azurerm"
-    ],
+    "providers": [],
     "findings": {
-      "high": 3,
-      "medium": 5,
+      "high": 0,
+      "medium": 0,
       "low": 0
     },
     "non_production_findings": 0,
-    "skipped": 2,
+    "skipped": 0,
     "ignored": 0,
     "score": {
-      "capacity": 0,
-      "change_safety": 0,
-      "data_protection": 33,
-      "overall": 36,
-      "redundancy": 47
+      "capacity": null,
+      "change_safety": null,
+      "data_protection": null,
+      "overall": null,
+      "redundancy": null
     }
   },
-  "findings": [
-    {
-      "rule_id": "SPOF-AZ-002",
-      "severity": "high",
-      "category": "redundancy",
-      "provider": "azurerm",
-      "resource": "azurerm_linux_virtual_machine_scale_set.web",
-      "message": "Scale set uses 1 availability zone. An outage of that zone stops every instance at once.",
-      "remediation": "Set zones to at least two availability zones, for example zones = [\"1\", \"2\", \"3\"]",
-      "references": [
-        "https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/linux_virtual_machine_scale_set",
-        "https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/windows_virtual_machine_scale_set",
-        "https://learn.microsoft.com/azure/virtual-machine-scale-sets/virtual-machine-scale-sets-use-availability-zones"
-      ]
-    },
-    {
-      "rule_id": "SPOF-AZ-003",
-      "severity": "high",
-      "category": "redundancy",
-      "provider": "azurerm",
-      "resource": "module.database.azurerm_postgresql_flexible_server.orders",
-      "message": "PostgreSQL flexible server uses high_availability mode SameZone. The standby is in the same zone as the primary, so the database survives a node failure but not a zone outage.",
-      "remediation": "Add a high_availability block with mode = \"ZoneRedundant\"",
-      "references": [
-        "https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/postgresql_flexible_server",
-        "https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/mysql_flexible_server",
-        "https://learn.microsoft.com/azure/reliability/reliability-azure-database-postgresql"
-      ]
-    },
-    {
-      "rule_id": "SPOF-AZ-008",
-      "severity": "high",
-      "category": "capacity",
-      "provider": "azurerm",
-      "resource": "azurerm_kubernetes_cluster.main",
-      "message": "AKS cluster has 3 reliability gaps: the default node pool has no availability zones (zones is not set); the default node pool can drop to 1 node (node_count = 1); sku_tier is Free, which has no uptime SLA for the Kubernetes API server.",
-      "remediation": "In default_node_pool, set zones to at least two zones and keep at least two nodes (min_count with autoscaling, otherwise node_count); set sku_tier = \"Standard\"",
-      "references": [
-        "https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/kubernetes_cluster",
-        "https://learn.microsoft.com/azure/aks/availability-zones-overview",
-        "https://learn.microsoft.com/azure/aks/free-standard-pricing-tiers"
-      ]
-    },
-    {
-      "rule_id": "SPOF-AZ-001",
-      "severity": "medium",
-      "category": "redundancy",
-      "provider": "azurerm",
-      "resource": "azurerm_linux_virtual_machine.bastion",
-      "message": "Virtual machine has no zone, availability_set_id or virtual_machine_scale_set_id. Azure gives no placement guarantee, so a host failure or planned maintenance can take it down together with its peers.",
-      "remediation": "Set zone to an availability zone, or place the machine in an availability set (availability_set_id) or a flexible scale set (virtual_machine_scale_set_id)",
-      "references": [
-        "https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/linux_virtual_machine",
-        "https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/windows_virtual_machine",
-        "https://learn.microsoft.com/azure/virtual-machines/availability"
-      ]
-    },
-    {
-      "rule_id": "SPOF-AZ-004",
-      "severity": "medium",
-      "category": "data_protection",
-      "provider": "azurerm",
-      "resource": "module.database.azurerm_postgresql_flexible_server.orders",
-      "message": "PostgreSQL flexible server backups are not geo-redundant. They are kept only in the server's own region, so a regional outage leaves nothing to restore from.",
-      "remediation": "Set geo_redundant_backup_enabled = true (this can only be chosen when the server is created, so changing it replaces the server)",
-      "references": [
-        "https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/postgresql_flexible_server",
-        "https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/mysql_flexible_server",
-        "https://learn.microsoft.com/azure/postgresql/flexible-server/concepts-backup-restore"
-      ]
-    },
-    {
-      "rule_id": "SPOF-AZ-005",
-      "severity": "medium",
-      "category": "redundancy",
-      "provider": "azurerm",
-      "resource": "azurerm_storage_account.logs",
-      "message": "Storage account uses account_replication_type LRS. All copies of the data are in one datacenter.",
-      "remediation": "Set account_replication_type to ZRS, GRS, RAGRS, GZRS or RAGZRS",
-      "references": [
-        "https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/storage_account",
-        "https://learn.microsoft.com/azure/storage/common/storage-redundancy"
-      ]
-    },
-    {
-      "rule_id": "SPOF-AZ-006",
-      "severity": "medium",
-      "category": "data_protection",
-      "provider": "azurerm",
-      "resource": "azurerm_storage_account.logs",
-      "message": "Storage account has no blob versioning and no blob delete_retention_policy. A blob that is overwritten or deleted cannot be recovered.",
-      "remediation": "In blob_properties, set versioning_enabled = true or add a delete_retention_policy block",
-      "references": [
-        "https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/storage_account",
-        "https://learn.microsoft.com/azure/storage/blobs/data-protection-overview"
-      ]
-    },
-    {
-      "rule_id": "SPOF-AZ-007",
-      "severity": "medium",
-      "category": "change_safety",
-      "provider": "azurerm",
-      "resource": "azurerm_key_vault.main",
-      "message": "Key Vault has no purge protection. A deleted vault, key or secret can be purged permanently before the retention period ends.",
-      "remediation": "Set purge_protection_enabled = true (it cannot be turned off again once enabled)",
-      "references": [
-        "https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/key_vault",
-        "https://learn.microsoft.com/azure/key-vault/general/soft-delete-overview"
-      ]
-    }
-  ],
-  "skipped": [
-    {
-      "rule_id": "SPOF-AZ-002",
-      "resource": "azurerm_windows_virtual_machine_scale_set.workers",
-      "reason": "zones is unknown until apply"
-    },
-    {
-      "rule_id": "SPOF-AZ-006",
-      "resource": "azurerm_storage_account.assets",
-      "reason": "blob_properties.versioning_enabled is unknown until apply"
-    }
-  ],
+  "findings": [],
+  "skipped": [],
   "ignored": []
 }

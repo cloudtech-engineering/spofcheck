@@ -76,7 +76,7 @@ func TestGolden(t *testing.T) {
 }
 
 func TestCleanFixturesHaveNoFindings(t *testing.T) {
-	for _, cloud := range []string{"aws", "azure", "gcp", "kubernetes"} {
+	for _, cloud := range []string{"aws", "gcp", "kubernetes"} {
 		file := filepath.Join(plansDir, cloud, "clean.json")
 		code, out, errOut := run(t, "scan", file, "--format", "json", "--fail-on", "low")
 		if code != ExitOK {
@@ -87,7 +87,7 @@ func TestCleanFixturesHaveNoFindings(t *testing.T) {
 
 func TestMixedFixturesTriggerEveryRule(t *testing.T) {
 	failed := map[string]bool{}
-	for _, cloud := range []string{"aws", "azure", "gcp", "kubernetes"} {
+	for _, cloud := range []string{"aws", "gcp", "kubernetes"} {
 		_, out, _ := run(t, "scan", filepath.Join(plansDir, cloud, "mixed.json"), "--format", "json", "--fail-on", "none")
 		var rep struct {
 			Findings []struct {
@@ -102,8 +102,8 @@ func TestMixedFixturesTriggerEveryRule(t *testing.T) {
 		}
 	}
 	all := rules.All()
-	if len(all) != 31 {
-		t.Errorf("%d rules registered, want 31", len(all))
+	if len(all) != 23 {
+		t.Errorf("%d rules registered, want 23", len(all))
 	}
 	for _, r := range all {
 		if !failed[r.Meta().ID] {
@@ -292,7 +292,7 @@ func TestRulesAndExplain(t *testing.T) {
 
 // Every rule must read well: the text is the product.
 func TestRuleTextQuality(t *testing.T) {
-	prefixes := map[string]string{"aws": "SPOF-AWS-", "azurerm": "SPOF-AZ-", "google": "SPOF-GCP-", "kubernetes": "SPOF-K8S-"}
+	prefixes := map[string]string{"aws": "SPOF-AWS-", "google": "SPOF-GCP-", "kubernetes": "SPOF-K8S-"}
 	for _, r := range rules.All() {
 		m := r.Meta()
 		if !strings.HasPrefix(m.ID, prefixes[m.Provider]) || prefixes[m.Provider] == "" {
@@ -416,5 +416,27 @@ func TestIdenticalSkipsAreGrouped(t *testing.T) {
 	}
 	if !strings.Contains(text, "3 checks skipped") {
 		t.Errorf("summary line does not count each skipped check:\n%s", text)
+	}
+}
+
+// The Azure rules are not in this release. An Azure plan must not read as
+// clean, and asking for the provider must say why it is refused.
+func TestAzureIsNotChecked(t *testing.T) {
+	_, out, _ := run(t, "rules")
+	if strings.Contains(out, "SPOF-AZ-") {
+		t.Errorf("`rules` lists Azure rules:\n%s", out)
+	}
+	for _, format := range []string{"text", "markdown"} {
+		code, out, errOut := run(t, "scan", filepath.Join(plansDir, "azure", "mixed.json"), "--format", format)
+		if code != ExitOK {
+			t.Fatalf("exit %d: %s", code, errOut)
+		}
+		if !strings.Contains(strings.Join(strings.Fields(out), " "), "Azure resources were not checked: the Azure rules are not part of this release.") {
+			t.Errorf("%s report does not say Azure was not checked:\n%s", format, out)
+		}
+	}
+	code, _, errOut := run(t, "scan", filepath.Join(plansDir, "azure", "mixed.json"), "--provider", "azure")
+	if code != ExitError || !strings.Contains(errOut, "Azure rules are not part of this release") {
+		t.Errorf("--provider azure: exit %d, %s", code, errOut)
 	}
 }

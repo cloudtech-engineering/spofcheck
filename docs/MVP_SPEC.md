@@ -46,6 +46,8 @@ The first scan of real AWS states (2026-12-29) judged 2 of 240 resources: the ac
 
 ### Azure (`azurerm`)
 
+**Not part of v0.1.0.** These eight rules are implemented and unit-tested in `internal/rules/azure`, but the package is not linked into the binary: they have not been verified on a real Azure codebase. `spofcheck rules` does not list them, `--provider azure` is refused with that explanation, and a report on input with `azurerm` resources says how many were not checked.
+
 | ID | Sev | Cat | Resource | Fails when | X |
 |---|---|---|---|---|---|
 | SPOF-AZ-001 | Medium | R | `azurerm_linux_virtual_machine`, `azurerm_windows_virtual_machine` | Neither `zone` nor `availability_set_id` nor `virtual_machine_scale_set_id` is set. | |
@@ -194,7 +196,7 @@ Added on 2026-12-29 at the maintainer's request, after the scans of a real estat
 - [ ] `spofcheck scan <directory>` reads Terraform code, with the limits under "Input: Terraform code". A value the code does not fix is a skipped check, never a finding.
 - [ ] Resources in nested modules are found, with full addresses.
 - [ ] Resources with planned action `delete` are ignored; data sources are ignored.
-- [ ] All 24 rules implemented, each with fail, pass, skip and default-value tests.
+- [ ] All rules of the catalogue implemented, each with fail, pass, skip and default-value tests. v0.1.0 ships the AWS, Google Cloud and Kubernetes rules (23); the eight Azure rules are implemented and held back.
 - [ ] Unknown values produce a skipped check, counted in the summary, never a finding.
 - [ ] `--format text|json|markdown`, `--output`, `--fail-on`, `--config`, `--provider` behave as in the README.
 - [ ] `spofcheck rules` lists every rule; `spofcheck explain <ID>` prints rationale, remediation and references.

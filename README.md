@@ -2,11 +2,11 @@
 
 **Find the single points of failure in your Terraform before production finds them.**
 
-`spofcheck` reads your Terraform (or OpenTofu) code, and for a deeper look a plan or a state, and reports reliability risks across **AWS, Azure and GCP**: databases without failover, workloads pinned to one zone, data without backups, resources one `terraform destroy` away from disappearing.
+`spofcheck` reads your Terraform (or OpenTofu) code, and for a deeper look a plan or a state, and reports reliability risks on **AWS and Google Cloud**, and in **Kubernetes** workloads managed with Terraform: databases without failover, workloads pinned to one zone, data without backups, resources one `terraform destroy` away from disappearing.
 
 It needs no cloud credentials, makes no network calls and sends no telemetry. It is a single static binary that reads files and runs nothing, not even Terraform.
 
-> **Status: pre-release.** The MVP is under active development. Rule IDs and output formats may change before v0.1.0.
+> **Status: v0.1.0, the first release.** It covers AWS, Google Cloud and Kubernetes. Azure is next: see [what is not in this release](#what-is-in-this-release-and-what-is-not-yet).
 
 Built and maintained by [Cloudtech Engineering](https://cloudtech.engineering/spofcheck/).
 
@@ -21,7 +21,7 @@ Security scanners for infrastructure as code are excellent and you should keep u
 | | Security scanners (Checkov, Trivy, KICS) | Cloud-native advisors (Trusted Advisor, Resilience Hub, Azure Advisor) | spofcheck |
 |---|---|---|---|
 | Focus | Security and compliance | Reliability, one cloud each | Reliability only |
-| Clouds | Multi-cloud | Single cloud | AWS, Azure, GCP with equivalent rules |
+| Clouds | Multi-cloud | Single cloud | AWS and Google Cloud with equivalent rules, plus Kubernetes; Azure is planned |
 | Runs on | Code | Live accounts | Terraform code, plan or state |
 | Needs credentials | No | Yes | No |
 | Cross-resource checks | Some | Some | Yes (for example one NAT gateway serving three zones) |
@@ -102,57 +102,55 @@ State files contain secrets. The script writes them to a private directory under
 
 ### Example output
 
+`spofcheck scan --format text` on a small repository with two projects, `prod` and `dev` (shortened):
+
 ```
-spofcheck v0.1.0 · 47 resources · aws, azurerm
-Checked 19 of 47 resources. The other 28 are of a type no rule covers; `spofcheck inventory`
+spofcheck v0.1.0 · 2 stacks · 15 resources · aws
+Checked 9 of 15 resources. The other 6 are of a type no rule covers; `spofcheck inventory`
 lists them.
 
-HIGH    SPOF-AWS-001  aws_db_instance.orders
+prod  (11 resources, score 56/100)
+----------------------------------
+
+HIGH    SPOF-AWS-001  module.orders.aws_db_instance.this
         RDS instance is not Multi-AZ. An availability zone outage takes the database down.
         Fix: set multi_az = true
 
-HIGH    SPOF-AWS-006  aws_nat_gateway.main
-        One NAT gateway serves private subnets in 3 availability zones.
-        If eu-west-1a fails, workloads in the other two zones lose outbound access.
-        Fix: one NAT gateway per zone, each with its own route table
+MEDIUM  SPOF-AWS-010  aws_vpc_endpoint.ecr
+        Interface endpoint for com.amazonaws.eu-west-1.ecr.api has network interfaces in one
+        availability zone only (eu-west-1a). If that zone fails, nothing in the VPC can reach the
+        service through the endpoint.
+        Fix: list subnets in two or more availability zones in subnet_ids
 
-MEDIUM  SPOF-AZ-005   azurerm_storage_account.assets
-        Storage account uses locally redundant storage (LRS).
-        Fix: use ZRS, GRS or GZRS for data you cannot recreate
+dev  (4 resources, score 44/100)
+--------------------------------
+But: "dev" in the stack name suggests a development, test, QA or staging environment, where
+this may be a deliberate choice. If it is, record it under ignore in .spofcheck.yaml.
+
+HIGH    SPOF-AWS-002  module.orders.aws_db_instance.this
+        RDS instance has no automated backups (backup_retention_period = 0). Data cannot be restored
+        to an earlier point in time.
+        Fix: set backup_retention_period to 7 or more
+
+Skipped (could not be decided from the code):
+  SPOF-AWS-008  aws_autoscaling_group.web  [prod]
+        min_size is not a fixed value in the code
 
 What was checked:
   RULE           PASSED  FAILED  SKIPPED  CHECK
-  SPOF-AWS-001        2       1        0  RDS instance is not Multi-AZ
-  SPOF-AWS-006        0       1        0  One zonal NAT gateway serves several availability zones
-  SPOF-AZ-005         3       1        0  Storage account is locally redundant
+  SPOF-AWS-001        1       1        0  RDS instance is not Multi-AZ
+  SPOF-AWS-002        1       1        0  RDS automated backups are disabled
+  SPOF-AWS-008        0       0        1  Compute group can run with fewer than two instances
   ...
 
-Resilience score: 62/100
-  Redundancy       48   Data protection  71
-  Change safety    80   Capacity         55
+Resilience score: 51/100
+  Redundancy       28   Data protection  58
+  Change safety    100  Capacity         n/a
 
-3 findings (2 high, 1 medium, 0 low) · 2 checks skipped
+5 findings (3 high, 2 medium, 0 low) · 2 in non-production stacks · 2 checks skipped
 ```
 
-## Installation
-
-With Go 1.23 or later:
-
-```bash
-go install github.com/cloudtech-engineering/spofcheck/cmd/spofcheck@latest
-```
-
-That puts `spofcheck` in Go's bin directory (`$(go env GOPATH)/bin`, usually `~/go/bin`). If the command is not found afterwards, add that directory to your `PATH`.
-
-To build from a checkout instead:
-
-```bash
-git clone https://github.com/cloudtech-engineering/spofcheck.git
-cd spofcheck
-make install
-```
-
-Binaries on the Releases page, Homebrew and a container image are planned for v0.1.0 and after.
+### Reading the report
 
 The report says how many resources the rules looked at, and lists each rule with how often it passed, failed or was skipped. "No findings" speaks only for the resources that were checked. For a scan of many projects, the stacks table shows the stacks with findings or skipped checks, worst first, and counts the rest in one line.
 
@@ -166,6 +164,34 @@ spofcheck inventory plan.json
 
 The output holds type names and counts only.
 
+A finding that covers more than ten resources names the first ten and counts the rest; the JSON output lists all of them.
+
+## Installation
+
+**A binary.** Download the archive for your system from the [Releases page](https://github.com/cloudtech-engineering/spofcheck/releases), unpack it and put `spofcheck` somewhere on your `PATH`. There are builds for Linux, macOS and Windows, on x86-64 and ARM64. Each release carries a `checksums.txt` to verify the download against.
+
+```bash
+tar -xzf spofcheck_*_linux_amd64.tar.gz
+sudo mv spofcheck /usr/local/bin/
+spofcheck version
+```
+
+**With Go** 1.23 or later:
+
+```bash
+go install github.com/cloudtech-engineering/spofcheck/cmd/spofcheck@latest
+```
+
+That puts `spofcheck` in Go's bin directory (`$(go env GOPATH)/bin`, usually `~/go/bin`). If the command is not found afterwards, add that directory to your `PATH`.
+
+**From a checkout:**
+
+```bash
+git clone https://github.com/cloudtech-engineering/spofcheck.git
+cd spofcheck
+make install
+```
+
 ## Usage
 
 ```
@@ -178,7 +204,7 @@ Flags:
   --output string     Write the report to a file instead of stdout
   --fail-on string    Exit non-zero at or above this severity: low, medium, high, none (default "high")
   --config string     Path to config file (default ".spofcheck.yaml")
-  --provider strings  Limit to providers: aws, azurerm, google, kubernetes
+  --provider strings  Limit to providers: aws, google, kubernetes
   --input string      What to read in a directory: code, state, or auto (default "auto")
 
 spofcheck inventory <paths>     List the resource types in the input and which rules cover them
@@ -252,16 +278,16 @@ Every ignored finding is still counted in the report summary, with its reason, s
 
 ## What it checks
 
-Rules are grouped in four categories. Each cloud gets equivalent coverage where the services are comparable.
+Rules are grouped in four categories. AWS and Google Cloud get equivalent coverage where the services are comparable.
 
 | Category | Question it answers | Examples |
 |---|---|---|
 | **Redundancy** | Does it survive the loss of one zone or one instance? | Single-AZ databases, zonal clusters, one NAT gateway for many zones |
 | **Data protection** | Can you get the data back? | Backups disabled, no point-in-time recovery, no object versioning |
-| **Change safety** | Can a mistake delete it? | No deletion protection, no final snapshot, no purge protection |
+| **Change safety** | Can a mistake delete it? | No deletion protection, no final snapshot |
 | **Capacity** | Does it survive the loss of one node? | Scaling groups and node pools with a minimum of one |
 
-The MVP ships with eight rules per cloud, plus rules added after the first scans of real projects: two more for AWS, four more for Google Cloud and one for Kubernetes workloads managed with the Terraform `kubernetes` provider. Run `spofcheck rules` for the current list or see [docs/MVP_SPEC.md](docs/MVP_SPEC.md).
+v0.1.0 has 23 rules: 10 for AWS, 12 for Google Cloud and one for Kubernetes workloads managed with the Terraform `kubernetes` provider. Run `spofcheck rules` for the list, `spofcheck explain <ID>` for the reasoning behind one, or see [docs/MVP_SPEC.md](docs/MVP_SPEC.md).
 
 ### What it does not check
 
@@ -272,18 +298,20 @@ The MVP ships with eight rules per cloud, plus rules added after the first scans
 
 A clean report means the obvious structural risks are absent. It does not mean the system is resilient.
 
-### What is verified, and what is not yet
+### What is in this release, and what is not yet
 
-The rules for Google Cloud, AWS and Kubernetes have been run on real Terraform codebases, as code and as state, and their findings compared with what is deployed. Two things have not had that test yet, and are in the pipeline:
+The rules for AWS, Google Cloud and Kubernetes have been run on real Terraform codebases, as code and as state, and their findings compared with what is deployed. Two things have not had that test, and are next:
 
-- **Azure.** The Azure rules are implemented and tested on written examples, but have not yet been run on a real Azure codebase. Treat their findings as a first pass, and please [open an issue](https://github.com/cloudtech-engineering/spofcheck/issues) when one is wrong.
-- **macOS and Windows.** The tool is built and tested on Linux. It is plain Go with no system dependencies and is expected to work elsewhere, but that is not verified yet.
+- **Azure.** Eight Azure rules are written and tested on written examples, but they have not been run on a real Azure codebase, so they are not part of v0.1.0. Azure resources in your input are counted and the report says they were not checked. If you can run a pre-release of the Azure rules on real code, please [open an issue](https://github.com/cloudtech-engineering/spofcheck/issues).
+- **macOS and Windows.** The tool is developed and tested on Linux. Binaries for macOS and Windows are published and are expected to work (it is plain Go with no system dependencies), but they are not yet tested the way the Linux build is. Reports of problems are welcome.
 
-`docs/ROADMAP.md` lists these and what else is planned.
+[docs/ROADMAP.md](docs/ROADMAP.md) lists these and what else is planned. [CHANGELOG.md](CHANGELOG.md) lists what each release changed.
 
 ## The resilience score
 
 The score runs from 0 to 100 and is the weighted share of applicable checks that pass, per category and overall. High-severity findings weigh more than low ones. It is a way to track a codebase over time, not a certification, and comparing scores between different systems is not meaningful.
+
+A stack where one check applies and fails scores 0, however small the stack. Read the score next to the list of findings, not instead of it. The formula is up for review after this release; see the roadmap.
 
 ## Privacy and trust
 
@@ -297,7 +325,7 @@ The score runs from 0 to 100 and is the weighted share of applicable checks that
 
 `spofcheck` finds what can be seen in code. The harder questions are about what cannot: whether backups restore, how long recovery really takes, what the on-call engineer sees at 3 a.m.
 
-[Cloudtech Engineering](https://cloudtech.engineering/spofcheck/) runs resilience reviews for teams on AWS, Azure and GCP: a fixed-scope assessment of architecture, recovery objectives, observability and incident readiness, ending in a prioritised plan your team can execute.
+[Cloudtech Engineering](https://cloudtech.engineering/spofcheck/) runs resilience reviews for teams on AWS, Azure and Google Cloud: a fixed-scope assessment of architecture, recovery objectives, observability and incident readiness, ending in a prioritised plan your team can execute.
 
 If the report above raised questions, [get in touch](https://cloudtech.engineering/spofcheck/).
 

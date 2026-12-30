@@ -7,9 +7,7 @@
   "input": "plan",
   "summary": {
     "resources_scanned": 9,
-    "providers": [
-      "azurerm"
-    ],
+    "providers": [],
     "findings": {
       "high": 0,
       "medium": 0,
@@ -19,11 +17,11 @@
     "skipped": 0,
     "ignored": 0,
     "score": {
-      "capacity": 100,
-      "change_safety": 100,
-      "data_protection": 100,
-      "overall": 100,
-      "redundancy": 100
+      "capacity": null,
+      "change_safety": null,
+      "data_protection": null,
+      "overall": null,
+      "redundancy": null
     }
   },
   "findings": [],

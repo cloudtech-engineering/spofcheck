@@ -56,7 +56,7 @@ internal/
   tfcode/               Read *.tf files into the same []Resource, as far as the files decide
   rules/                Rule interface, registry, shared helpers
     aws/                One file per rule: spof_aws_001.go + _test.go
-    azure/
+    azure/              Written and tested, but not linked into the binary until verified on real code
     gcp/
     kubernetes/         Workloads managed with the Terraform kubernetes provider
   engine/               Runs rules over resources, applies config, builds Report
